@@ -1,1 +1,70 @@
-# Chase-
+# Chase
+
+**Running is more fun when someone's on your heels.** A full run tracker where every run can be a little race, against a cast of very cute, very competitive characters.
+
+React + TypeScript + Vite, wrapped with Capacitor for **iOS** and **Android**, and also deployable as a website (that's what challenge links open).
+
+## The cast
+
+| | Who | What happens |
+|---|---|---|
+| 👻 | **Boo, your ghost** | Race a second-by-second replay of yourself: a whole past run, or your best 1 km / mile / 5K / 10K / half / full (bests are found *anywhere inside* a run). |
+| 💛 | **Friends** | Send any run (or its best 5K, etc.) as a link. The link *is* the ghost, so no account or server is needed. Your friend opens it and races your exact run. Attempts are tracked. |
+| 🐱 | **The Pack** | Zippy, Mochi, Sprout, Peaches and Biscuit: five little rivals spread from 7% faster to 6% slower than your usual pace. Live position, "Bye, Mochi!" when you pass. |
+| 🐰 | **Pace Bunny** | Hops along at exactly your target pace, with an optional race distance. |
+| 🧟 | **Zombie surprise** | Works on top of any of the above. Every few minutes a little horde wakes up a few metres behind you, running 12–25% faster than your last 90 seconds. They don't want brains. They want hugs. Stay ahead until the timer ends. Chill / Normal / Horde sets how often and how long (15–60 s). |
+
+### Zombies, tuned not to be annoying
+- No surges during warm-up (adjustable) or while you're stopped. If you stop mid-surge, the horde waits.
+- A 5-second "zombies waking up…" heads-up with a 3-2-1, then one growl and "Go go go!" At most one "hug incoming!" during the surge.
+- The card shows the horde shuffling after you (the on-screen gap is your real lead) and the exact pace you need to escape.
+- **Not now** or **Skip** on any surge, with no penalty.
+- Relative difficulty: cruising at your normal pace gets you hugged about 60% of the way in, and a real pick-up gets you away.
+
+## Tracking
+Distance, moving and elapsed time, current and average pace, auto splits with voice cues, elevation, calories and auto-pause. GPS cleanup drops bad fixes, rejects jumps and gates stationary jitter. Plus hold-to-finish, screen lock, a 3-2-1 countdown and voice cues that play over your music.
+
+After a run: the cast reacts (Boo sulks if you beat him; confetti for wins and PRs), plus route, pace and elevation charts, splits, PR badges, pack standings and a zombie log. Also: weekly goal ring, week streak, 12-week chart, personal bests, chase records, light/dark/auto theme and JSON export. Data stays on the device (IndexedDB).
+
+## Screen off / phone in pocket
+- **Native apps** use `@capacitor-community/background-geolocation`. On iOS this is the `location` background mode (blue status pill). On Android it's a foreground service with a "Run in progress" notification (Android 13+ asks for notification permission first).
+- GPS fixes drive the run clock, not just JS timers, so splits, rivals and zombies keep working while the WebView is backgrounded.
+- Voice cues use native text-to-speech plus the iOS `audio` background mode. The audio session is `.playback` + `.mixWithOthers`, so cues play over music without pausing it.
+- **Run recovery:** the run is checkpointed every 10 s and whenever the app is backgrounded. If the OS kills the app, the next launch offers **Resume**. It comes back paused, and resuming re-anchors on the next fix (no straight-line jump).
+- The web build can't track with the screen off (browser limit), so it keeps the screen awake instead.
+
+## Try it from the couch
+**You → Demo mode** gives you a simulated runner with hills and GPS noise, plus Faster / Slower buttons. Add `?sim=20` to the URL to fast-forward 20×. The demo runner usually responds to zombie surges, so you see both outcomes.
+
+## Run it
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # engine tests: geo, ghosts, best efforts, zombies, session, recovery, share codes
+npm run build
+```
+
+### iOS / Android
+```bash
+npm run ios        # build, sync, open Xcode          (Mac + Xcode)
+npm run android    # build, sync, open Android Studio
+```
+Permissions are already in `ios/App/App/Info.plist` and `android/app/src/main/AndroidManifest.xml`. In Xcode, set your signing team. App id is `app.chaserun` (change it in `capacitor.config.ts` and the native projects before publishing). To make native icons from the artwork, export `public/icon.svg` to `resources/icon.png` (1024²) and run `npx @capacitor/assets generate`.
+
+Share links use `VITE_SHARE_URL` in native builds (default `https://kentlord16.github.io/Chase-/`). `.github/workflows/pages.yml` deploys `main` there once Pages is set to "GitHub Actions".
+
+## Code map
+```
+src/core/          pure, tested logic (no DOM)
+  session.ts       RunSession: fixes + ticks → distance, splits, auto-pause, chase events, dump/restore
+  zombie.ts        ZombieDirector: schedule, warning → surge → result, gap physics, skip
+  rival.ts         RivalTracker: ghost / bunny / pack gaps, passes, finish lines
+  series.ts        [seconds, metres] interpolation, best efforts, slicing ghosts out of runs
+  codec.ts         challenge ⇄ short URL-safe code
+src/lib/           GPS (native background / web / simulator), runner + checkpoints, voice & haptics, storage
+src/components/    Mascots.tsx (the cast, hand-built SVG), ui.tsx, ChasePicker, Countdown
+src/screens/       Home · Live · RunDetail · Chase · Activity · You · ChallengeOpen · Onboarding
+```
+
+## Not built yet
+Live group runs, clubs and global leaderboards need a backend. Challenges work peer-to-peer through links today.
