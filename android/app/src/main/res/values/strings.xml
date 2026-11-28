@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Chase</string>
+    <string name="title_activity_main">Chase</string>
+    <string name="package_name">app.chaserun</string>
+    <string name="custom_url_scheme">app.chaserun</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Run tracking</string>
+    <string name="capacitor_background_geolocation_notification_color">#FF6F61</string>
+</resources>
