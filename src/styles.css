@@ -298,3 +298,32 @@ textarea.input { padding: 12px 15px; min-height: 90px; resize: vertical; }
 .logo { font-size: 60px; font-weight: 900; letter-spacing: -.06em; line-height: .9; }
 .logo span { color: inherit; }
 .feat { display: flex; gap: 14px; align-items: center; }
+
+/* ============ hazard alerts ============ */
+.tape { height: 16px; background: repeating-linear-gradient(-45deg, #0a0a0a 0 14px, #ffe100 14px 28px); background-size: 39.6px 39.6px; animation: tape 1s linear infinite; }
+@keyframes tape { to { background-position: 39.6px 0; } }
+.spin-slow { animation: spin 6s linear infinite; }
+.spin-fast { animation: spin 1.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hazard-banner { position: relative; overflow: hidden; padding: 0; background: #ffe100; color: #0a0a0a; border-radius: var(--r); animation: up .3s cubic-bezier(.2, .9, .3, 1.2), shake .5s ease-in-out .3s 2; }
+.hazard-banner .in { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.hazard-banner .t { font-size: 21px; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; animation: blink 1s steps(2, start) infinite; }
+.hazard-banner .s { font-size: 14px; font-weight: 750; opacity: .75; }
+.hazard-banner .skip { font-size: 13px; font-weight: 850; opacity: .6; padding: 6px; }
+@keyframes blink { 50% { opacity: .55; } }
+@keyframes shake { 25% { transform: translateX(-4px) rotate(-.6deg); } 75% { transform: translateX(4px) rotate(.6deg); } }
+
+.imminent { position: fixed; inset: 0; z-index: 45; background: #0a0a0a; color: #fff; display: flex; flex-direction: column; animation: fade .15s; }
+.imminent::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(255, 40, 30, .55)); animation: alarmflash .5s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes alarmflash { from { opacity: .25; } to { opacity: 1; } }
+.imminent .tape { height: 34px; flex: none; }
+.imminent .tape.top { margin-top: env(safe-area-inset-top); }
+.imminent .body { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
+.imminent .sign { animation: pulse-sign .5s ease-in-out infinite alternate; filter: drop-shadow(0 0 28px rgba(255, 225, 0, .45)); }
+@keyframes pulse-sign { from { transform: scale(.94); } to { transform: scale(1.06); } }
+.imminent .head { font-size: 44px; font-weight: 900; line-height: .9; letter-spacing: -.045em; color: #ffe100; text-transform: uppercase; }
+.imminent .imm-count { font-size: 120px; font-weight: 900; line-height: .9; letter-spacing: -.06em; }
+.imminent .sub { font-size: 16px; font-weight: 800; color: rgba(255, 255, 255, .75); }
+.imminent .horde-row { display: flex; gap: 2px; margin-top: 4px; }
+.imminent .skip { color: rgba(255, 255, 255, .55); font-weight: 850; font-size: 14px; padding: 10px; margin-bottom: calc(env(safe-area-inset-bottom) + 6px); }

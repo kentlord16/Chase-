@@ -100,11 +100,11 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
         <div className="card zcard-home">
           <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
             <Zombie size={52} className="waddle" />
-            <p className="muted small">Every few minutes a horde spawns a few metres back, a bit faster than your recent pace. Stay ahead till the timer ends. Stacks with any rival.</p>
+            <p className="muted small">A horde spawns a few metres back, a bit faster than your recent pace. Stay ahead till the timer ends. Each level gives one surge per time window at a random moment, so one could hit right away or two could land back to back. Siren and hazard alert first, every time.</p>
           </div>
           <Seg className="z" value={st.zombieLevel} onChange={(v: ZombieLevel) => setSettings({ zombieLevel: v })}
             options={[{ v: 'off', label: 'Off' }, { v: 'chill', label: 'Chill' }, { v: 'normal', label: 'Normal' }, { v: 'horde', label: 'Horde' }]} />
-          {st.zombieLevel !== 'off' && <p className="dim tiny">{LEVELS[st.zombieLevel].blurb}. Never {st.warmup ? `in your first ${Math.round(st.warmup / 60)} min or ` : ''}while you’re stopped. Skip any surge, no penalty.</p>}
+          {st.zombieLevel !== 'off' && <p className="dim tiny">{LEVELS[st.zombieLevel].blurb}. Never while you’re stopped. Skip any surge, no penalty.</p>}
         </div>
       </div>
 

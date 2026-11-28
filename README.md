@@ -12,11 +12,12 @@ React + TypeScript + Vite, wrapped with Capacitor for **iOS** and **Android**, a
 | 🔵 | **Friends** | Send any run (or its best 5K, etc.) as a link. The link *is* the ghost, so no account or server is needed. Your friend opens it and races your exact run. Attempts are tracked. |
 | 🔴 | **The Pack** | Blaze, Nova, Echo, Rio and Juno: five rivals spread from 7% faster to 6% slower than your usual pace. Live position, and a callout when you pass one. |
 | 🐰 | **Pace Bunny** | Wears shades. Runs exactly your target pace, with an optional race distance. |
-| 🧟 | **Zombie mode** | Works on top of any of the above. Every few minutes a horde spawns a few metres behind you, running 12–25% faster than your last 90 seconds. Stay ahead until the timer ends. Chill / Normal / Horde sets how often and how long (15–60 s). |
+| 🧟 | **Zombie mode** | Works on top of any of the above. A horde spawns a few metres behind you, running 12–25% faster than your last 90 seconds. Stay ahead until the timer ends. Chill / Normal / Horde = one surge every 8 / 5 / 3 minutes, lasting 15–25 / 20–40 / 30–60 s. |
 
 ### Zombies, tuned not to be annoying
-- No surges during warm-up (adjustable) or while you're stopped. If you stop mid-surge, the horde waits.
-- A 5-second "Zombies incoming" heads-up with a 3-2-1, then one growl and "Go!" At most one "right behind you!" during the surge.
+- **Random timing within fair windows.** Each difficulty has a time window, and exactly one surge lands at a random moment inside each window. One can hit right at the start; two can land nearly back to back (late in one window, early in the next). There's always at least ~30 s of breathing room between surges.
+- **Two-stage alert.** "ZOMBIES NEARBY" comes first: a hazard banner, one siren wail and a voice warning, 15 s out. Then a full-screen "ZOMBIES IMMINENT" with caution tape, a spinning radiation sign, an alarm and a 5-4-3-2-1 countdown, then "Go!" At most one "right behind you!" during the surge.
+- Nothing while you're stopped (the schedule runs on moving time). If you stop mid-surge, the horde waits. An optional warm-up is in settings (default: none).
 - The card shows the horde shuffling after you (the on-screen gap is your real lead) and the exact pace you need to escape.
 - **Not now** or **Skip** on any surge, with no penalty.
 - Relative difficulty: cruising at your normal pace gets you caught about 60% of the way in, and a real pick-up gets you away.

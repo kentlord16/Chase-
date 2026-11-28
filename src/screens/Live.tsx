@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { HazardSign, Tape } from '../components/Hazard';
 import { Face, RivalFace, You, Zombie } from '../components/Mascots';
 import { Confirm, Icon, Ring } from '../components/ui';
 import type { RivalView } from '../core/rival';
@@ -127,21 +128,23 @@ function Horde({ mood = 'chase', left, sleepy }: { mood?: 'chase' | 'sad' | 'lov
 }
 
 function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units }) {
-  if (z.phase === 'warning') {
+  if (z.phase === 'nearby') {
     return (
-      <div className="card zcard">
-        <div className="row between">
-          <div className="stack">
-            <span className="ztitle">Zombies incoming</span>
-            <span className="small" style={{ fontWeight: 750 }}>{z.dur}s surge. Speed up when they hit.</span>
+      <div className="hazard-banner" role="alert">
+        <Tape />
+        <div className="in">
+          <HazardSign size={58} />
+          <div className="grow">
+            <div className="t">ZOMBIES NEARBY</div>
+            <div className="s num">Surge in {Math.ceil(z.left)}s · {z.dur}s long</div>
           </div>
-          <div className="zbig num">{Math.ceil(z.left)}</div>
+          <button className="skip" onClick={skipZombie}>Not now</button>
         </div>
-        <div className="zlane"><div className="ground" /><Horde left={0} sleepy /><div className="runner" style={{ left: '80%' }}><You size={38} /></div></div>
-        <button className="link tiny" style={{ color: 'var(--muted)', marginTop: 6 }} onClick={skipZombie}>Not now</button>
+        <Tape />
       </div>
     );
   }
+  if (z.phase === 'warning') return <Imminent z={z} />;
   if (z.phase === 'result') {
     const won = z.lastEscaped;
     return (
@@ -179,6 +182,24 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
         <span className={`num ${onPace ? 'good' : 'bad'}`} style={{ fontWeight: 900 }}>{onPace ? 'On pace' : 'Faster'}</span>
       </div>
       <button className="link tiny" style={{ marginTop: 6, color: 'var(--dim)' }} onClick={skipZombie}>Skip this one</button>
+    </div>
+  );
+}
+
+/** Full-screen "imminent" alert for the last 5 seconds before a surge. */
+function Imminent({ z }: { z: ZombieView }) {
+  return (
+    <div className="imminent" role="alertdialog" aria-label="Zombies imminent">
+      <Tape className="top" />
+      <div className="body">
+        <HazardSign size={150} spin="fast" className="sign" />
+        <div className="head">Zombies<br />imminent</div>
+        <div className="imm-count num">{Math.max(1, Math.ceil(z.left))}</div>
+        <div className="sub">{z.dur}s surge · speed up on GO</div>
+        <div className="horde-row">{[0, 1, 2, 3].map((i) => <Zombie key={i} size={i % 2 ? 46 : 40} className="waddle" />)}</div>
+      </div>
+      <button className="skip" onClick={skipZombie}>Not now</button>
+      <Tape />
     </div>
   );
 }
