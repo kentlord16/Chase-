@@ -53,7 +53,41 @@ function growl() {
   beep(90, 0.7, 0, 'sawtooth', 0.05);
 }
 
-export type Tone = 'tick' | 'warn' | 'go' | 'win' | 'lose' | 'split' | 'pass' | 'growl' | 'start';
+/** Air-raid style wail: two detuned saws sweeping up and down. */
+function siren(cycles: number, vol = 0.09, period = 0.9) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const end = t + cycles * period;
+  const g = ctx.createGain();
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 2400;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.08);
+  g.gain.setValueAtTime(vol, end - 0.15);
+  g.gain.linearRampToValueAtTime(0, end);
+  f.connect(g).connect(ctx.destination);
+  for (const detune of [0, 9]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.detune.value = detune;
+    o.frequency.setValueAtTime(620, t);
+    for (let i = 0; i < cycles; i++) {
+      o.frequency.linearRampToValueAtTime(1250, t + i * period + period * 0.55);
+      o.frequency.linearRampToValueAtTime(620, t + (i + 1) * period);
+    }
+    o.connect(f);
+    o.start(t);
+    o.stop(end + 0.05);
+  }
+}
+
+/** Hi-lo alarm, for "imminent". */
+function alarm(beats: number, vol = 0.11) {
+  for (let i = 0; i < beats; i++) beep(i % 2 ? 660 : 990, 0.3, i * 0.32, 'square', vol);
+}
+
+export type Tone = 'tick' | 'warn' | 'go' | 'win' | 'lose' | 'split' | 'pass' | 'growl' | 'start' | 'siren-short' | 'siren';
 
 export function tone(kind: Tone) {
   if (!getSettings().sound || !ctx) return;
@@ -63,6 +97,8 @@ export function tone(kind: Tone) {
     case 'warn': beep(520, 0.14); beep(520, 0.14, 0.2); break;
     case 'go': beep(980, 0.3, 0, 'square', 0.12); break;
     case 'growl': growl(); break;
+    case 'siren-short': siren(1, 0.07); break;
+    case 'siren': siren(1, 0.1); setTimeout(() => alarm(3), 950); break;
     case 'win': [660, 880, 1175].forEach((f, i) => beep(f, 0.22, i * 0.1, 'triangle')); break;
     case 'lose': [440, 330].forEach((f, i) => beep(f, 0.3, i * 0.16, 'triangle')); break;
     case 'split': beep(784, 0.18, 0, 'triangle'); break;

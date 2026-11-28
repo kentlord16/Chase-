@@ -187,7 +187,8 @@ function cue(e: SessionEvent, snap: Snapshot) {
       say(r.beat ? `Finish! You beat ${who} by ${spokenGap(r.margin)}.` : `${cap(who)} got you by ${spokenGap(-r.margin)}. Keep going.`);
       break;
     }
-    case 'z-warning': tone('warn'); buzz(true); say(`Zombies incoming. ${e.dur} seconds. Get ready.`); break;
+    case 'z-nearby': tone('siren-short'); buzz(); say('Warning. Zombies nearby.'); break;
+    case 'z-warning': tone('siren'); buzz(true); setTimeout(() => say(`Zombies imminent. ${e.dur} second surge.`), 300); break;
     case 'z-start':
       tone('growl'); buzz(true);
       setTimeout(() => say('Go!'), 600);

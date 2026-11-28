@@ -99,7 +99,7 @@ export function You({ openRun }: { openRun: (id: string) => void }) {
           <Row t="Auto-pause" s="Pause when you stop moving" on={st.autoPause} set={set('autoPause')} />
           <Row t="Keep screen on" s={isNative() ? 'Not needed — tracking works with the screen off' : 'Needed for GPS in the browser'} on={st.keepAwake} set={set('keepAwake')} />
           <Row t="3-2-1 countdown" on={st.countdown} set={set('countdown')} />
-          <div className="setting"><div className="grow">Zombie warm-up<div className="s">No surges before this</div></div>
+          <div className="setting"><div className="grow">Zombie warm-up<div className="s">Optional quiet start. None = they can strike right away</div></div>
             <select value={st.warmup} onChange={(e) => setSettings({ warmup: Number(e.target.value) })}>
               {[0, 120, 300, 600, 900].map((s) => <option key={s} value={s}>{s ? `${s / 60} min` : 'None'}</option>)}
             </select></div>

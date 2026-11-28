@@ -133,7 +133,7 @@ export function Home({ goTab }: { goTab: (t: Tab) => void }) {
       </button>
 
       <p className="hint" style={{ alignSelf: 'center' }}>
-        {isNative() ? 'Pocket it. Tracking and voice keep going with the screen off.' : lvl !== 'off' ? '5-second heads-up before every surge.' : 'Pick a rival. Every run becomes a race.'}
+        {isNative() ? 'Pocket it. Tracking and voice keep going with the screen off.' : lvl !== 'off' ? 'Siren + hazard alert 15 seconds before every surge.' : 'Pick a rival. Every run becomes a race.'}
       </p>
 
       <div className="start-dock">

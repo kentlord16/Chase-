@@ -6,7 +6,7 @@ import { bestEffort, distAt, paceSeries, slice, timeAt } from './series';
 import { RunSession } from './session';
 import type { Series } from './types';
 import { fmtDuration, fmtPace, parsePace } from './units';
-import { WARNING_SEC, ZombieDirector } from './zombie';
+import { ALERT_SEC, LEVELS, ZombieDirector } from './zombie';
 
 describe('geo', () => {
   it('measures and offsets consistently', () => {
@@ -79,17 +79,68 @@ describe('zombies', () => {
     let d = 0;
     for (let s = 0; s < 400; s++) expect(z.update(s, d, 3, false)).toEqual([]);
     const ev: string[] = [];
-    for (let s = 400; s < 431 + WARNING_SEC; s++) { d += 3; ev.push(...z.update(s, d, 3, true).map((e) => e.type)); }
-    expect(ev[0]).toBe('z-warning');
+    for (let s = 400; s < 431 + ALERT_SEC; s++) { d += 3; ev.push(...z.update(s, d, 3, true).map((e) => e.type)); }
+    expect(ev[0]).toBe('z-nearby');
+    expect(ev).toContain('z-warning');
     expect(ev).toContain('z-start');
   });
 
   it('skip has no penalty', () => {
     const z = new ZombieDirector('horde', 0, 3);
     let s = 0;
-    while (z.view().phase !== 'warning') z.update(++s, s * 3, 3, true);
+    while (z.view().phase !== 'nearby') z.update(++s, s * 3, 3, true);
     expect(z.skip(s)!.skipped).toBe(true);
     expect(z.view().phase).toBe('idle');
+  });
+});
+
+/** Moving-second times at which surges actually started, over `secs` of steady running. */
+function surgeStarts(level: 'chill' | 'normal' | 'horde', seed: number, secs: number, warmup = 0) {
+  const z = new ZombieDirector(level, warmup, seed);
+  const out: number[] = [];
+  let d = 0;
+  for (let s = 0; s <= secs; s++) {
+    d += z.view().phase === 'surge' ? 3.6 : 3;
+    for (const e of z.update(s, d, 3, true)) if (e.type === 'z-start') out.push(s);
+  }
+  return out;
+}
+
+describe('zombie timing', () => {
+  it('lands exactly one surge in each window, at random points', () => {
+    for (const level of ['chill', 'normal', 'horde'] as const) {
+      const w = LEVELS[level].window;
+      for (let seed = 1; seed <= 20; seed++) {
+        const starts = surgeStarts(level, seed, w * 6 - 1);
+        expect(starts.length).toBe(6);
+        // Each window k holds surge k (allowing the rest rule to nudge one slightly over).
+        starts.forEach((t, k) => expect(t).toBeGreaterThanOrEqual(k * w));
+      }
+    }
+  });
+
+  it('can hit right at the start, and can come nearly back to back', () => {
+    const w = LEVELS.normal.window;
+    let early = false, backToBack = false;
+    for (let seed = 1; seed <= 60; seed++) {
+      const starts = surgeStarts('normal', seed, w * 6);
+      if (starts[0] < 60) early = true;
+      for (let i = 1; i < starts.length; i++) if (starts[i] - starts[i - 1] < w * 0.35) backToBack = true;
+    }
+    expect(early).toBe(true);
+    expect(backToBack).toBe(true);
+  });
+
+  it('always leaves breathing room between surges', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const starts = surgeStarts('horde', seed, 1800);
+      // surge (≤60 s) + result (6 s) + rest (12 s) + alert (15 s)
+      for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(LEVELS.horde.dur[0] + 6 + 12 + ALERT_SEC - 1);
+    }
+  });
+
+  it('respects warm-up', () => {
+    for (let seed = 1; seed <= 20; seed++) expect(surgeStarts('horde', seed, 900, 300)[0]).toBeGreaterThanOrEqual(300 + ALERT_SEC);
   });
 });
 

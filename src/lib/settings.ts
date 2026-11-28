@@ -26,12 +26,17 @@ export interface Settings {
 const KEY = 'chase.settings.v1';
 const DEFAULTS: Settings = {
   name: '', units: 'mi', weightKg: 70, weeklyGoal: 16093, voice: true, splitCues: true, sound: true,
-  haptics: true, autoPause: true, keepAwake: !Capacitor.isNativePlatform(), countdown: true, zombieLevel: 'off', warmup: 300,
+  haptics: true, autoPause: true, keepAwake: !Capacitor.isNativePlatform(), countdown: true, zombieLevel: 'off', warmup: 0,
   simulate: false, simPace: 2.9, onboarded: false, theme: 'auto',
 };
 
 let state: Settings = (() => {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return DEFAULTS; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    // v2: zombies can strike from the very start, so drop the old 5-minute default warm-up.
+    if (saved.v !== 2) { if (saved.warmup === 300) saved.warmup = 0; saved.v = 2; }
+    return { ...DEFAULTS, ...saved };
+  } catch { return DEFAULTS; }
 })();
 const subs = new Set<() => void>();
 
