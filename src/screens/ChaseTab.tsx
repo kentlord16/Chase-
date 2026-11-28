@@ -26,7 +26,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
     <div className="page">
       <div>
         <h1>Chase</h1>
-        <p className="muted" style={{ marginTop: 4 }}>Pick your rival. Everyone here is very cute and very competitive.</p>
+        <p className="muted" style={{ marginTop: 4 }}>Pick who you’re racing.</p>
       </div>
 
       <div className="kpis">
@@ -35,7 +35,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
       </div>
 
       <div className="section">
-        <h2>Boo · your ghost</h2>
+        <h2>Your ghosts</h2>
         {ghosts.length ? (
           <div className="list">
             {ghosts.map((g) => (
@@ -46,7 +46,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
               </button>
             ))}
           </div>
-        ) : <div className="card empty"><Ghost size={56} className="bob" mood="wink" /><div>Boo appears after your first run. Every best effort becomes a ghost you can race.</div></div>}
+        ) : <div className="card empty"><Ghost size={56} className="bob" mood="wink" /><div>Finish a run to unlock your ghost. Every PR becomes one.</div></div>}
       </div>
 
       <div className="section">
@@ -57,7 +57,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
               const best = c.attempts.reduce<number | null>((m, a) => (m == null || a.margin > m ? a.margin : m), null);
               return (
                 <div key={c.id} className="item">
-                  <Blob size={36} color="#ffb340" letter={(c.c.by[0] ?? '?').toUpperCase()} />
+                  <Blob size={36} color="#2fb8ff" letter={(c.c.by[0] ?? '?').toUpperCase()} />
                   <button className="grow" style={{ textAlign: 'left' }} onClick={() => chase({ kind: 'friend', challengeId: c.id })}>
                     <div className="t ellipsis">{c.c.name}</div>
                     <div className="s num">{fmtDist(c.c.dist, u)} {u} · {fmtDuration(c.c.sec)}
@@ -72,7 +72,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
           </div>
         ) : (
           <div className="card empty">
-            <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}><Blob size={48} color="#ffb340" letter="♥" /><Blob size={38} color="#ff7eb3" className="bob" /></div>
+            <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}><Blob size={48} color="#2fb8ff" letter="♥" /><Blob size={38} color="#ff4f6d" className="bob" /></div>
             <div>Send any run as a link from its page. When a friend sends you one, open it and they’ll show up here.</div>
             <button className="btn sm" onClick={() => setAdding(true)}>Paste a link</button>
           </div>
@@ -84,23 +84,23 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
         <div className="list">
           <button className="item" onClick={() => chase({ kind: 'pack' })}>
             <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}><Blob size={26} {...PACK_LOOKS[0]} /><Blob size={32} {...PACK_LOOKS[2]} /><Blob size={26} {...PACK_LOOKS[1]} /></div>
-            <div className="grow"><div className="t">The Pack</div><div className="s">Zippy, Mochi, Sprout, Peaches & Biscuit · {fmtPace(typical * 1.07, u)}–{fmtPace(typical * 0.94, u)}{paceLabel(u)}</div></div>
+            <div className="grow"><div className="t">The Pack</div><div className="s">5 rivals · {fmtPace(typical * 1.07, u)}–{fmtPace(typical * 0.94, u)}{paceLabel(u)}</div></div>
             <Icon name="chev" color="var(--dim)" size={18} />
           </button>
           <button className="item" onClick={() => goTab('run')}>
             <Bunny size={40} />
-            <div className="grow"><div className="t">Pace Bunny</div><div className="s">Hops at your target pace. Set it from the Run tab.</div></div>
+            <div className="grow"><div className="t">Pace Bunny</div><div className="s">Runs your target pace. Set it on the Run tab.</div></div>
             <Icon name="chev" color="var(--dim)" size={18} />
           </button>
         </div>
       </div>
 
       <div className="section">
-        <h2>Zombie surprise</h2>
+        <h2>Zombie mode</h2>
         <div className="card zcard-home">
           <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
             <Zombie size={52} className="waddle" />
-            <p className="muted small">Every few minutes a little horde wakes up a few metres behind you, a bit quicker than your recent pace. They only want a hug — pick it up and stay ahead until the timer ends. Works with any rival.</p>
+            <p className="muted small">Every few minutes a horde spawns a few metres back, a bit faster than your recent pace. Stay ahead till the timer ends. Stacks with any rival.</p>
           </div>
           <Seg className="z" value={st.zombieLevel} onChange={(v: ZombieLevel) => setSettings({ zombieLevel: v })}
             options={[{ v: 'off', label: 'Off' }, { v: 'chill', label: 'Chill' }, { v: 'normal', label: 'Normal' }, { v: 'horde', label: 'Horde' }]} />
@@ -109,7 +109,7 @@ export function ChaseTab({ goTab, openRun }: { goTab: (t: Tab) => void; openRun:
       </div>
 
       {adding && <AddLink onClose={() => setAdding(false)} />}
-      {removing && <Confirm art={<Blob size={56} color="#ffb340" letter={(removing.c.by[0] ?? '?').toUpperCase()} />} title={`Remove “${removing.c.name}”?`} yes="Remove" danger onYes={() => deleteChallenge(removing.id)} onClose={() => setRemoving(null)} />}
+      {removing && <Confirm art={<Blob size={56} color="#2fb8ff" letter={(removing.c.by[0] ?? '?').toUpperCase()} />} title={`Remove “${removing.c.name}”?`} yes="Remove" danger onYes={() => deleteChallenge(removing.id)} onClose={() => setRemoving(null)} />}
     </div>
   );
 }
@@ -125,7 +125,7 @@ function AddLink({ onClose }: { onClose: () => void }) {
       {text && !c && <p className="bad small">Hmm, that doesn’t look like a Chase link.</p>}
       {c && (
         <div className="card tight row" style={{ gap: 12 }}>
-          <Blob size={40} color="#ffb340" letter={(c.by[0] ?? '?').toUpperCase()} />
+          <Blob size={40} color="#2fb8ff" letter={(c.by[0] ?? '?').toUpperCase()} />
           <div className="grow"><div style={{ fontWeight: 900 }}>{c.name}</div><div className="muted num small">by {c.by} · {fmtDist(c.dist, u)} {u} in {fmtDuration(c.sec)}</div></div>
         </div>
       )}

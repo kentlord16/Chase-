@@ -1,6 +1,6 @@
 # Chase
 
-**Running is more fun when someone's on your heels.** A full run tracker where every run can be a little race, against a cast of very cute, very competitive characters.
+**Run like someone's chasing you. Because they are.** A full run tracker where every run can be a race, against a cast of sticker-style rivals.
 
 React + TypeScript + Vite, wrapped with Capacitor for **iOS** and **Android**, and also deployable as a website (that's what challenge links open).
 
@@ -9,22 +9,25 @@ React + TypeScript + Vite, wrapped with Capacitor for **iOS** and **Android**, a
 | | Who | What happens |
 |---|---|---|
 | 👻 | **Boo, your ghost** | Race a second-by-second replay of yourself: a whole past run, or your best 1 km / mile / 5K / 10K / half / full (bests are found *anywhere inside* a run). |
-| 💛 | **Friends** | Send any run (or its best 5K, etc.) as a link. The link *is* the ghost, so no account or server is needed. Your friend opens it and races your exact run. Attempts are tracked. |
-| 🐱 | **The Pack** | Zippy, Mochi, Sprout, Peaches and Biscuit: five little rivals spread from 7% faster to 6% slower than your usual pace. Live position, "Bye, Mochi!" when you pass. |
-| 🐰 | **Pace Bunny** | Hops along at exactly your target pace, with an optional race distance. |
-| 🧟 | **Zombie surprise** | Works on top of any of the above. Every few minutes a little horde wakes up a few metres behind you, running 12–25% faster than your last 90 seconds. They don't want brains. They want hugs. Stay ahead until the timer ends. Chill / Normal / Horde sets how often and how long (15–60 s). |
+| 🔵 | **Friends** | Send any run (or its best 5K, etc.) as a link. The link *is* the ghost, so no account or server is needed. Your friend opens it and races your exact run. Attempts are tracked. |
+| 🔴 | **The Pack** | Blaze, Nova, Echo, Rio and Juno: five rivals spread from 7% faster to 6% slower than your usual pace. Live position, and a callout when you pass one. |
+| 🐰 | **Pace Bunny** | Wears shades. Runs exactly your target pace, with an optional race distance. |
+| 🧟 | **Zombie mode** | Works on top of any of the above. Every few minutes a horde spawns a few metres behind you, running 12–25% faster than your last 90 seconds. Stay ahead until the timer ends. Chill / Normal / Horde sets how often and how long (15–60 s). |
 
 ### Zombies, tuned not to be annoying
 - No surges during warm-up (adjustable) or while you're stopped. If you stop mid-surge, the horde waits.
-- A 5-second "zombies waking up…" heads-up with a 3-2-1, then one growl and "Go go go!" At most one "hug incoming!" during the surge.
+- A 5-second "Zombies incoming" heads-up with a 3-2-1, then one growl and "Go!" At most one "right behind you!" during the surge.
 - The card shows the horde shuffling after you (the on-screen gap is your real lead) and the exact pace you need to escape.
 - **Not now** or **Skip** on any surge, with no penalty.
-- Relative difficulty: cruising at your normal pace gets you hugged about 60% of the way in, and a real pick-up gets you away.
+- Relative difficulty: cruising at your normal pace gets you caught about 60% of the way in, and a real pick-up gets you away.
+
+## Look
+Flat, high-contrast and bold: pure white / pure black, gray cards with no borders, yellow for the main action, pill buttons, heavy Figtree type. Rivals appear as story bubbles, Start is a shutter-style **GO** button, and the characters are sticker-style with thick black outlines.
 
 ## Tracking
 Distance, moving and elapsed time, current and average pace, auto splits with voice cues, elevation, calories and auto-pause. GPS cleanup drops bad fixes, rejects jumps and gates stationary jitter. Plus hold-to-finish, screen lock, a 3-2-1 countdown and voice cues that play over your music.
 
-After a run: the cast reacts (Boo sulks if you beat him; confetti for wins and PRs), plus route, pace and elevation charts, splits, PR badges, pack standings and a zombie log. Also: weekly goal ring, week streak, 12-week chart, personal bests, chase records, light/dark/auto theme and JSON export. Data stays on the device (IndexedDB).
+After a run: a story-style result card (yellow when you win), plus route, pace and elevation charts, splits, PR badges, pack standings and a zombie log. Also: weekly goal ring, week streak, 12-week chart, personal bests, chase records, light/dark/auto theme (the live screen is always dark, camera-style) and JSON export. Data stays on the device (IndexedDB).
 
 ## Screen off / phone in pocket
 - **Native apps** use `@capacitor-community/background-geolocation`. On iOS this is the `location` background mode (blue status pill). On Android it's a foreground service with a "Run in progress" notification (Android 13+ asks for notification permission first).
@@ -62,7 +65,7 @@ src/core/          pure, tested logic (no DOM)
   series.ts        [seconds, metres] interpolation, best efforts, slicing ghosts out of runs
   codec.ts         challenge ⇄ short URL-safe code
 src/lib/           GPS (native background / web / simulator), runner + checkpoints, voice & haptics, storage
-src/components/    Mascots.tsx (the cast, hand-built SVG), ui.tsx, ChasePicker, Countdown
+src/components/    Mascots.tsx (the cast, flat sticker SVGs), ui.tsx, ChasePicker, Countdown
 src/screens/       Home · Live · RunDetail · Chase · Activity · You · ChallengeOpen · Onboarding
 ```
 

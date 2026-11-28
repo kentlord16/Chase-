@@ -65,7 +65,7 @@ export function App() {
   }, []);
 
   if (!settings.onboarded && view.name !== 'challenge') return <div className="app"><Onboarding /></div>;
-  if (live.active) return <div className="app"><Live onFinished={onFinished} /></div>;
+  if (live.active) return <div className="app live-wrap"><Live onFinished={onFinished} /></div>;
 
   let body;
   if (view.name === 'run') {

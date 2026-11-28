@@ -72,14 +72,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** Progress ring. */
-export function Ring({ value, size = 64, stroke = 7, color = 'var(--you)', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+export function Ring({ value, size = 64, stroke = 7, color = 'var(--ink-accent)', track = 'var(--card2)', children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--line)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset .9s linear' }} />
       </svg>
@@ -107,15 +107,15 @@ export function RouteMap({ route, className = 'route', w = 320, h = 200, pad = 1
   const [ex, ey] = pt(route[route.length - 1][0], route[route.length - 1][1]);
   return (
     <svg className={className} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
-      <path d={d} fill="none" stroke="var(--you)" strokeOpacity=".22" strokeWidth={stroke * 3} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke="var(--you)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="var(--ink-accent)" strokeOpacity=".22" strokeWidth={stroke * 3} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="var(--ink-accent)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
       {stroke > 2 && <><circle cx={sx} cy={sy} r={5} fill="var(--good)" stroke="var(--bg2)" strokeWidth={2} /><circle cx={ex} cy={ey} r={5} fill="var(--text)" stroke="var(--bg2)" strokeWidth={2} /></>}
     </svg>
   );
 }
 
 /** Area chart over moving time. `values` are [x, y] pairs. */
-export function AreaChart({ values, color = 'var(--you)', invert = false, height = 120, zero = false }: { values: [number, number][]; color?: string; invert?: boolean; height?: number; zero?: boolean }) {
+export function AreaChart({ values, color = 'var(--ink-accent)', invert = false, height = 120, zero = false }: { values: [number, number][]; color?: string; invert?: boolean; height?: number; zero?: boolean }) {
   const w = 320, h = height;
   if (values.length < 2) return null;
   const xs = values.map((v) => v[0]), ys = values.map((v) => v[1]);

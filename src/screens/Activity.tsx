@@ -25,7 +25,7 @@ export function Activity({ openRun }: { openRun: (id: string) => void }) {
       {!runs.length && (
         <div className="card empty">
           <You size={64} feet className="hop" />
-          <div>No runs yet! Your runs, splits and chase wins will live here.</div>
+          <div>No runs yet. Hit GO.</div>
         </div>
       )}
       {[...groups].map(([month, list]) => (

@@ -81,7 +81,7 @@ export function RunDetail({ id, fresh, onBack, onChase }: { id: string; fresh?: 
 
       <div className="section">
         <button className="btn block" onClick={() => { setChoice({ kind: 'self', runId: run.id }); onChase(); }}><Ghost size={24} />Race this run’s ghost next time</button>
-        <button className="btn block" onClick={() => setSharing(true)}><Blob size={24} color="#ffb340" />Challenge a friend</button>
+        <button className="btn block" onClick={() => setSharing(true)}><Blob size={24} color="#2fb8ff" />Challenge a friend</button>
         <button className="btn block ghost danger" onClick={() => setAsking(true)}><Icon name="trash" size={18} />Delete run</button>
       </div>
 
@@ -102,31 +102,31 @@ function Celebrate({ run, u, prs }: { run: Run; u: Units; prs: number }) {
   const enc = c?.zombies?.encounters.filter((e) => !e.skipped) ?? [];
   const esc = enc.filter((e) => e.escaped).length;
   const lines: string[] = [];
-  let title = prs ? `New personal best${prs > 1 ? 's' : ''}!` : 'Run complete!';
+  let title = prs ? `New PR${prs > 1 ? 's' : ''} 🏆` : 'Run done ✅';
   let win = prs > 0;
   const art: ReactNode[] = [<You key="you" size={58} feet className="hop" />];
   if (solo) {
     const who = solo.kind === 'self' ? 'Boo' : solo.kind === 'pace' ? 'Pace Bunny' : solo.name;
     const where = solo.finish ? ` over ${fmtDist(solo.finish, u, solo.finish % 1000 ? 2 : 1)} ${u}` : '';
-    title = solo.beat ? `You beat ${who}!` : `${who} won this time`;
+    title = solo.beat ? `You beat ${who} 🏆` : `${who} got you`;
     win = win || solo.beat;
-    lines.push(solo.beat ? `By ${fmtGap(solo.margin)}${where}.${solo.kind === 'self' ? ' Boo is sulking.' : ''}` : `By ${fmtGap(-solo.margin)}${where}. Rematch?`);
+    lines.push(solo.beat ? `By ${fmtGap(solo.margin)}${where}.` : `By ${fmtGap(-solo.margin)}${where}. Rematch?`);
     art.unshift(solo.kind === 'self' ? <Ghost key="g" size={50} mood={solo.beat ? 'sad' : 'wink'} className="bob" /> : <RivalFace key="r" kind={solo.kind} name={solo.name} size={48} />);
   }
   if (bots.length) {
     const place = 1 + bots.filter((b) => !b.beat).length;
-    if (!solo) { title = place === 1 ? 'You won the Pack!' : `${ordinal(place)} in the Pack`; win = win || place === 1; }
+    if (!solo) { title = place === 1 ? 'Won the Pack 🏆' : `${ordinal(place)} in the Pack`; win = win || place === 1; }
     else lines.push(place === 1 ? 'And you won the Pack!' : `${ordinal(place)} of ${bots.length + 1} in the Pack.`);
     if (!solo) art.push(<Blob key="b" size={42} {...PACK_LOOKS[0]} />);
   }
   if (enc.length) {
-    lines.push(esc === enc.length ? `Escaped all ${enc.length} zombie surge${enc.length > 1 ? 's' : ''}!` : `Escaped ${esc} of ${enc.length} zombie surges · ${enc.length - esc} hug${enc.length - esc > 1 ? 's' : ''}.`);
+    lines.push(esc === enc.length ? `Escaped all ${enc.length} zombie surge${enc.length > 1 ? 's' : ''}!` : `Escaped ${esc} of ${enc.length} zombie surges · caught ${enc.length - esc}.`);
     art.push(<Zombie key="z" size={46} mood={esc === enc.length ? 'sad' : 'love'} className={esc === enc.length ? '' : 'bob'} />);
-    if (!solo && !bots.length) { title = esc === enc.length ? 'Zombie-proof!' : esc ? 'You outran most of them!' : 'So many hugs!'; win = win || esc === enc.length; }
+    if (!solo && !bots.length) { title = esc === enc.length ? 'Untouchable 🧟' : esc ? 'Mostly escaped' : 'Caught every time 💀'; win = win || esc === enc.length; }
   }
-  if (!lines.length) lines.push(`${fmtDist(run.distance, u)} ${u} in ${fmtDuration(run.movingTime)}. Nice work.`);
+  if (!lines.length) lines.push(`${fmtDist(run.distance, u)} ${u} in ${fmtDuration(run.movingTime)}.`);
   return (
-    <div className="card celebrate">
+    <div className={`card celebrate ${win ? 'win' : ''}`}>
       {win && <Confetti />}
       <div className="cast-row">{art}</div>
       <div className="big">{title}</div>
@@ -136,7 +136,7 @@ function Celebrate({ run, u, prs }: { run: Run; u: Units; prs: number }) {
 }
 
 function Confetti() {
-  const colors = ['#ff6f61', '#8f7cff', '#ffb340', '#3fb5f0', '#ff7eb3', '#52c78a'];
+  const colors = ['#0a0a0a', '#ff4f6d', '#2fb8ff', '#8b5cf6', '#fff'];
   return (
     <div className="confetti" aria-hidden>
       {Array.from({ length: 26 }, (_, i) => (
@@ -173,10 +173,10 @@ function ChaseRecap({ run }: { run: Run }) {
         <div className="section"><h2>Zombie log · {LEVELS[z.level as Exclude<typeof z.level, 'off'>]?.label}</h2>
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="zlog">
-              {z.encounters.map((e, i) => <span key={i} className={`zpill ${e.skipped ? 'sk' : e.escaped ? 'ok' : 'no'}`} title={`${e.dur}s at ${fmtDuration(e.at)}`}>{e.skipped ? '–' : e.escaped ? '✓' : '♥'}</span>)}
+              {z.encounters.map((e, i) => <span key={i} className={`zpill ${e.skipped ? 'sk' : e.escaped ? 'ok' : 'no'}`} title={`${e.dur}s at ${fmtDuration(e.at)}`}>{e.skipped ? '–' : e.escaped ? '✓' : '💀'}</span>)}
             </div>
             <div className="muted" style={{ fontSize: 14 }}>
- ✓ escaped · ♥ hugged — {z.encounters.filter((e) => !e.skipped).length} surges · {z.encounters.reduce((s, e) => s + (e.skipped ? 0 : e.dur), 0)} s of hard running
+ ✓ escaped · 💀 caught — {z.encounters.filter((e) => !e.skipped).length} surges · {z.encounters.reduce((s, e) => s + (e.skipped ? 0 : e.dur), 0)} s of hard running
               {(() => { const close = z.encounters.filter((e) => e.escaped).map((e) => e.closest); return close.length ? ` · closest call ${Math.min(...close)} m` : ''; })()}
             </div>
           </div>

@@ -29,8 +29,8 @@ export function ChasePicker({ step, onClose, goTab }: { step: Step; onClose: () 
       <Sheet title="" onClose={onClose}>
         <div className="sheet-hero">
           <Ghost size={72} className="bob" mood="wink" />
-          <h3>Race Boo, your ghost</h3>
-          <p className="muted small">Boo replays you second by second, every surge and every slow bit. Can you beat yourself?</p>
+          <h3>Race your ghost</h3>
+          <p className="muted small">A second-by-second replay of you. Beat it.</p>
         </div>
         {ghosts.length > 0 && <div className="section"><h2>Your best efforts</h2>
           <div className="list">
@@ -60,8 +60,8 @@ export function ChasePicker({ step, onClose, goTab }: { step: Step; onClose: () 
       <Sheet title="" onClose={onClose}>
         <div className="sheet-hero">
           <Bunny size={72} className="hop" />
-          <h3>Chase the Pace Bunny</h3>
-          <p className="muted small">Bunny hops along at exactly your target pace. Stay ahead of those ears.</p>
+          <h3>Pace Bunny</h3>
+          <p className="muted small">Runs your target pace exactly. Stay ahead.</p>
         </div>
         <div className="field">
           <label>Target pace ({paceLabel(u)})</label>
@@ -82,7 +82,7 @@ export function ChasePicker({ step, onClose, goTab }: { step: Step; onClose: () 
             {PACK_LOOKS.map((l, i) => <Blob key={i} size={i === 2 ? 56 : 44} {...l} className={i % 2 ? 'bob' : ''} />)}
           </div>
           <h3>Race the Pack</h3>
-          <p className="muted small">Five little rivals spread around your usual pace. A couple are faster. Pick them off one by one.</p>
+          <p className="muted small">Five rivals around your usual pace. Two are faster. Pass them all.</p>
         </div>
         <div className="list">
           {PACK.map((b, i) => (
@@ -102,9 +102,9 @@ export function ChasePicker({ step, onClose, goTab }: { step: Step; onClose: () 
   return (
     <Sheet title="" onClose={onClose}>
       <div className="sheet-hero">
-        <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}><Blob size={52} color="#ffb340" letter="♥" /><Blob size={40} color="#ff7eb3" className="bob" /></div>
+        <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}><Blob size={52} color="#2fb8ff" letter="♥" /><Blob size={40} color="#ff4f6d" className="bob" /></div>
         <h3>Chase a friend</h3>
-        <p className="muted small">Friends send runs as links. You race their exact run, no accounts needed.</p>
+        <p className="muted small">Friends send runs as links. You race their exact run. No accounts.</p>
       </div>
       {challenges.length ? (
         <div className="list">
@@ -112,7 +112,7 @@ export function ChasePicker({ step, onClose, goTab }: { step: Step; onClose: () 
             const won = c.attempts.some((a) => a.beat);
             return (
               <button key={c.id} className={`item ${choice.kind === 'friend' && choice.challengeId === c.id ? 'on' : ''}`} onClick={() => pick({ kind: 'friend', challengeId: c.id })}>
-                <Blob size={36} color="#ffb340" letter={(c.c.by[0] ?? '?').toUpperCase()} />
+                <Blob size={36} color="#2fb8ff" letter={(c.c.by[0] ?? '?').toUpperCase()} />
                 <div className="grow"><div className="t ellipsis">{c.c.name}</div>
                   <div className="s num">{fmtDist(c.c.dist, u)} {u} in {fmtDuration(c.c.sec)}{c.attempts.length ? ` · ${won ? 'you won!' : `${c.attempts.length} tr${c.attempts.length > 1 ? 'ies' : 'y'}`}` : ''}</div></div>
               </button>

@@ -165,14 +165,14 @@ function cue(e: SessionEvent, snap: Snapshot) {
     case 'autoresume': tone('tick'); toast('Back at it', 'info', 'you'); say('Resumed'); break;
     case 'r-pass': {
       tone('pass');
-      if (e.kind === 'bot') { toast(e.ahead ? `Bye, ${e.name}!` : `${e.name} zoomed past`, e.ahead ? 'good' : 'bad', faceFor('bot', e.name)); break; }
+      if (e.kind === 'bot') { toast(e.ahead ? `Passed ${e.name} 👋` : `${e.name} passed you 👀`, e.ahead ? 'good' : 'bad', faceFor('bot', e.name)); break; }
       buzz();
       const who = e.kind === 'self' ? 'Boo' : e.name;
       if (e.kind === 'self') {
-        toast(e.ahead ? 'You passed Boo!' : 'Boo floated past you', e.ahead ? 'good' : 'bad', e.ahead ? 'ghost-sad' : 'ghost');
-        say(e.ahead ? 'You passed your ghost!' : 'Your ghost just floated past. Catch it!');
+        toast(e.ahead ? 'Passed Boo 👋' : 'Boo passed you 👀', e.ahead ? 'good' : 'bad', e.ahead ? 'ghost-sad' : 'ghost');
+        say(e.ahead ? 'You passed your ghost.' : 'Your ghost passed you. Catch it.');
       } else {
-        toast(e.ahead ? `You passed ${who}!` : `${who} passed you`, e.ahead ? 'good' : 'bad', faceFor(e.kind));
+        toast(e.ahead ? `Passed ${who} 👋` : `${who} passed you 👀`, e.ahead ? 'good' : 'bad', faceFor(e.kind));
         say(e.ahead ? `You passed ${who}!` : `${who} passed you. Go get them.`);
       }
       break;
@@ -183,19 +183,19 @@ function cue(e: SessionEvent, snap: Snapshot) {
       const who = r.kind === 'self' ? 'your ghost' : r.name;
       tone(r.beat ? 'win' : 'lose');
       buzz(true);
-      toast(r.beat ? `You beat ${r.kind === 'self' ? 'Boo' : r.name} by ${fmtGap(r.margin)}!` : `${r.kind === 'self' ? 'Boo' : r.name} wins by ${fmtGap(-r.margin)}`, r.beat ? 'good' : 'bad', r.kind === 'self' && r.beat ? 'ghost-sad' : faceFor(r.kind));
+      toast(r.beat ? `Beat ${r.kind === 'self' ? 'Boo' : r.name} by ${fmtGap(r.margin)} 🏆` : `${r.kind === 'self' ? 'Boo' : r.name} wins by ${fmtGap(-r.margin)}`, r.beat ? 'good' : 'bad', r.kind === 'self' && r.beat ? 'ghost-sad' : faceFor(r.kind));
       say(r.beat ? `Finish! You beat ${who} by ${spokenGap(r.margin)}.` : `${cap(who)} got you by ${spokenGap(-r.margin)}. Keep going.`);
       break;
     }
-    case 'z-warning': tone('warn'); buzz(true); say(`Uh oh. Zombies are waking up. ${e.dur} seconds. Get ready.`); break;
+    case 'z-warning': tone('warn'); buzz(true); say(`Zombies incoming. ${e.dur} seconds. Get ready.`); break;
     case 'z-start':
       tone('growl'); buzz(true);
-      setTimeout(() => say('Go go go!'), 600);
+      setTimeout(() => say('Go!'), 600);
       if (sim) sim.boost = Math.random() < 0.75 ? 0.32 : 0.04; // demo runner usually responds
       break;
-    case 'z-close': buzz(true); say('Hug incoming! Faster!'); break;
-    case 'z-escaped': if (sim) sim.boost = 0; tone('win'); buzz(); toast('Escaped! They’re sulking', 'good', 'zombie-sad'); say('Escaped! The zombies are sulking.'); break;
-    case 'z-caught': if (sim) sim.boost = 0; tone('lose'); buzz(true); toast('Zombie hug! Next one’s yours', 'bad', 'zombie-love'); say('Aww, zombie hug. You’ll get the next one.'); break;
+    case 'z-close': buzz(true); say('Right behind you!'); break;
+    case 'z-escaped': if (sim) sim.boost = 0; tone('win'); buzz(); toast('Escaped 😮‍💨', 'good', 'zombie-sad'); say('Escaped.'); break;
+    case 'z-caught': if (sim) sim.boost = 0; tone('lose'); buzz(true); toast('Caught 💀', 'bad', 'zombie-love'); say('Caught. Get the next one.'); break;
   }
 }
 
@@ -219,7 +219,7 @@ export function skipZombie() {
   session.skipZombie();
   if (source instanceof SimSource) source.boost = 0;
   hush();
-  toast('No worries — they’ll nap a bit', 'info', 'zombie-sad');
+  toast('Skipped. Next one later.', 'info', 'zombie-sad');
 }
 /** Nudge the simulated runner (sim mode only). */
 export function simNudge(delta: number) { if (source instanceof SimSource) source.boost = Math.max(-0.5, Math.min(1, source.boost + delta)); }

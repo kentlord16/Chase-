@@ -13,9 +13,9 @@ export function Countdown({ onDone, onCancel }: { onDone: () => void; onCancel: 
   }, [n, onDone]);
   return (
     <div className="count" onClick={onDone}>
-      <You size={80} feet className="hop" />
+      <You size={84} feet />
       <div key={n} className="n num">{n || ''}</div>
-      <div className="muted" style={{ fontWeight: 800 }}>{n === 1 ? 'Go go go!' : 'Get ready…'}</div>
+      <div className="muted" style={{ fontWeight: 800 }}>{n === 1 ? 'Go.' : 'Ready…'}</div>
       <div className="skip row" style={{ gap: 12 }}>
         <button className="btn ghost" onClick={(e) => { e.stopPropagation(); onCancel(); }}>Cancel</button>
         <button className="btn" onClick={(e) => { e.stopPropagation(); onDone(); }}>Start now</button>

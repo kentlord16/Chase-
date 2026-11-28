@@ -25,7 +25,7 @@ export function setChoice(c: ChaseChoice) {
 }
 export const useChoice = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, getChoice);
 
-export const COLORS = { you: '#ff6f61', ghost: '#8f7cff', friend: '#f5a524', bot: '#3fb5f0', pace: '#ff7eb3', zombie: '#3fbf7f' };
+export const COLORS = { you: '#ffe100', ghost: '#8b5cf6', friend: '#0ea5e9', bot: '#ff4f6d', pace: '#ff5fa2', zombie: '#22c55e' };
 
 /** Ghost options built from your own history: best efforts first, then recent runs. */
 export interface GhostOption { key: string; runId: string; effort?: string; title: string; sub: string; sec: number; dist: number }
@@ -75,11 +75,11 @@ export function typicalSpeed(runs: Run[]): number {
 
 /** The Pack: five little rivals around your pace. Looks live in components/Mascots PACK_LOOKS. */
 export const PACK = [
-  { name: 'Zippy', f: 1.07, vibe: 'Show-off' },
-  { name: 'Mochi', f: 1.035, vibe: 'Sneaky fast' },
-  { name: 'Sprout', f: 1.0, vibe: 'Your twin' },
-  { name: 'Peaches', f: 0.97, vibe: 'Chatty' },
-  { name: 'Biscuit', f: 0.94, vibe: 'Snack breaks' },
+  { name: 'Blaze', f: 1.07, vibe: 'Fastest. Knows it.' },
+  { name: 'Nova', f: 1.035, vibe: 'Negative splits' },
+  { name: 'Echo', f: 1.0, vibe: 'Runs exactly your pace' },
+  { name: 'Rio', f: 0.97, vibe: 'Starts strong' },
+  { name: 'Juno', f: 0.94, vibe: 'Never quits' },
 ];
 
 function packFor(runs: Run[], dist: number | undefined, _me: string): RivalSpec[] {

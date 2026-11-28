@@ -37,7 +37,7 @@ export function ChallengeOpen({ code, onDone }: { code: string; onDone: (goRun: 
   return (
     <div className="page" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 40px)' }}>
       <div style={{ textAlign: 'center' }} className="stack">
-        <div style={{ margin: '0 auto 6px' }}><Blob size={84} color="#ffb340" letter={(c.by[0] ?? '?').toUpperCase()} className="bob" /></div>
+        <div style={{ margin: '0 auto 6px' }}><Blob size={84} color="#2fb8ff" letter={(c.by[0] ?? '?').toUpperCase()} className="bob" /></div>
         <h2>{c.re ? 'Challenge accepted — and returned' : 'You’ve been challenged'}</h2>
         <h1 style={{ marginTop: 6 }}>{c.name}</h1>
         <p className="muted">from {c.by} · {new Date(c.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>

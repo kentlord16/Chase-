@@ -110,7 +110,7 @@ function GpsPill({ snap, sim }: { snap: Snapshot; sim: boolean }) {
 function ZTally({ snap }: { snap: Snapshot }) {
   const { escaped, caught } = snap.zombieTally;
   return (
-    <span className="row" style={{ gap: 6 }} aria-label={`${escaped} escaped, ${caught} hugged`}>
+    <span className="row" style={{ gap: 6 }} aria-label={`${escaped} escaped, ${caught} caught`}>
       <Zombie size={22} />
       <span className="good">{escaped}</span><span className="dim">·</span><span style={{ color: caught ? 'var(--pace)' : 'var(--dim)' }}>{caught}</span>
     </span>
@@ -132,10 +132,10 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
       <div className="card zcard">
         <div className="row between">
           <div className="stack">
-            <span className="ztitle">Zombies waking up…</span>
-            <span className="small">{z.dur}-second surge. They want hugs. Don’t let them!</span>
+            <span className="ztitle">Zombies incoming</span>
+            <span className="small" style={{ fontWeight: 750 }}>{z.dur}s surge. Speed up when they hit.</span>
           </div>
-          <div className="zbig num" style={{ color: 'var(--zombie)' }}>{Math.ceil(z.left)}</div>
+          <div className="zbig num">{Math.ceil(z.left)}</div>
         </div>
         <div className="zlane"><div className="ground" /><Horde left={0} sleepy /><div className="runner" style={{ left: '80%' }}><You size={38} /></div></div>
         <button className="link tiny" style={{ color: 'var(--muted)', marginTop: 6 }} onClick={skipZombie}>Not now</button>
@@ -145,12 +145,12 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
   if (z.phase === 'result') {
     const won = z.lastEscaped;
     return (
-      <div className={`card zcard ${won ? 'won' : ''}`}>
+      <div className={`card zcard ${won ? 'won' : 'danger'}`}>
         <div className="row" style={{ gap: 12 }}>
           {won ? <><Zombie size={44} mood="sad" /><You size={40} feet className="hop" /></> : <><Zombie size={44} mood="love" className="bob" /><You size={40} /></>}
           <div className="grow">
-            <div className="ztitle" style={{ color: won ? 'var(--good)' : 'var(--pace)' }}>{won ? 'Escaped!' : 'Zombie hug!'}</div>
-            <div className="muted small">{won ? 'They’re sulking. Ease back to your pace.' : 'So wholesome. You’ll get the next one.'}</div>
+            <div className="ztitle">{won ? 'Escaped 😮‍💨' : 'Caught 💀'}</div>
+            <div className="muted small">{won ? 'Ease back to your pace.' : 'Shake it off. Next one’s yours.'}</div>
           </div>
         </div>
       </div>
@@ -162,11 +162,11 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
   return (
     <div className={`card zcard ${danger ? 'danger' : ''}`}>
       <div className="row" style={{ gap: 14 }}>
-        <Ring value={z.left / z.dur} size={62} stroke={6} color={danger ? 'var(--bad)' : 'var(--zombie)'}>
+        <Ring value={z.left / z.dur} size={62} stroke={6} color={danger ? '#fff' : '#0a0a0a'} track="rgba(0,0,0,.15)">
           <span className="num" style={{ fontWeight: 900, fontSize: 18 }}>{Math.ceil(z.left)}</span>
         </Ring>
         <div className="grow">
-          <span className="ztitle">{danger ? 'Huggy hands! Faster!' : 'Run!'}</span>
+          <span className="ztitle">{danger ? 'They’re on you' : 'RUN'}</span>
           <div className="row" style={{ gap: 8, alignItems: 'baseline' }}>
             <span className="zbig num">{Math.max(0, Math.round(z.gap))} m</span>
             <span className="muted small">ahead</span>
@@ -176,7 +176,7 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
       <div className="zlane"><div className="ground" /><Horde left={Math.max(0, 54 - frac * 54)} /><div className="runner" style={{ left: '80%' }}><You size={38} feet /></div></div>
       <div className="row between small" style={{ marginTop: 6 }}>
         <span className="muted">Hold <b className="num" style={{ color: 'var(--text)' }}>{fmtPace(z.needSpeed, u)}</b>{paceLabel(u)} to escape</span>
-        <span className={`num ${onPace ? 'good' : 'bad'}`} style={{ fontWeight: 900 }}>{onPace ? 'You got this' : 'Faster!'}</span>
+        <span className={`num ${onPace ? 'good' : 'bad'}`} style={{ fontWeight: 900 }}>{onPace ? 'On pace' : 'Faster'}</span>
       </div>
       <button className="link tiny" style={{ marginTop: 6, color: 'var(--dim)' }} onClick={skipZombie}>Skip this one</button>
     </div>

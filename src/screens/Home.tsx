@@ -3,7 +3,7 @@ import type { Tab } from '../App';
 import { ChasePicker, type Step } from '../components/ChasePicker';
 import { Countdown } from '../components/Countdown';
 import { Blob, Bunny, Ghost, PACK_LOOKS, You, Zombie } from '../components/Mascots';
-import { Icon, Ring, Seg } from '../components/ui';
+import { Ring, Seg } from '../components/ui';
 import type { ZombieLevel } from '../core/types';
 import { fmtDist, fmtDuration } from '../core/units';
 import { LEVELS } from '../core/zombie';
@@ -19,15 +19,10 @@ const ZLEVELS: { v: ZombieLevel; label: string }[] = [
   { v: 'off', label: 'Off' }, { v: 'chill', label: 'Chill' }, { v: 'normal', label: 'Normal' }, { v: 'horde', label: 'Horde' },
 ];
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? 'Night owl run?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 /** A little pack of three, for the Pack card. */
 const PackArt = () => (
   <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-    <Blob size={30} {...PACK_LOOKS[0]} /><Blob size={38} {...PACK_LOOKS[2]} className="bob" /><Blob size={30} {...PACK_LOOKS[1]} />
+    <Blob size={26} {...PACK_LOOKS[0]} /><Blob size={32} {...PACK_LOOKS[2]} /><Blob size={26} {...PACK_LOOKS[1]} />
   </div>
 );
 
@@ -59,11 +54,11 @@ export function Home({ goTab }: { goTab: (t: Tab) => void }) {
   const begin = () => { setCounting(false); startRun(rivalsFor(choice, runs, challenges, st.name), st.zombieLevel); };
 
   const cast: { k: ChaseChoice['kind']; n: string; d: string; art: ReactNode; tint: string; on: () => void }[] = [
-    { k: 'none', n: 'Solo', d: 'Just you & the road', art: <You size={52} feet />, tint: 'var(--you)', on: () => setChoice({ kind: 'none' }) },
-    { k: 'self', n: 'Boo', d: runs.length ? 'Race your ghost' : 'Run once to unlock', art: <Ghost size={54} className="bob" />, tint: 'var(--ghost)', on: () => runs.length && setPicker('self') },
-    { k: 'friend', n: 'Friends', d: challenges.length ? `${challenges.length} waiting` : 'Race a friend’s run', art: <Blob size={50} color="#ffb340" letter={challenges[0]?.c.by[0]?.toUpperCase() ?? '♥'} />, tint: 'var(--friend)', on: () => setPicker('friend') },
-    { k: 'pack', n: 'The Pack', d: 'Five cuties, your pace', art: <PackArt />, tint: 'var(--bot)', on: () => setPicker('pack') },
-    { k: 'pace', n: 'Pace Bunny', d: 'Hold a target pace', art: <Bunny size={54} className="hop" />, tint: 'var(--pace)', on: () => setPicker('pace') },
+    { k: 'none', n: 'Solo', d: 'Solo run. Just you and the road.', art: <You size={50} />, tint: '#fff3a3', on: () => setChoice({ kind: 'none' }) },
+    { k: 'self', n: 'Boo', d: 'Race your ghost', art: <Ghost size={52} />, tint: '#e6dcff', on: () => runs.length && setPicker('self') },
+    { k: 'friend', n: 'Friends', d: 'Race a friend’s run', art: <Blob size={48} color="#2fb8ff" letter={challenges[0]?.c.by[0]?.toUpperCase() ?? '+'} />, tint: '#d6f1ff', on: () => setPicker('friend') },
+    { k: 'pack', n: 'Pack', d: 'Five rivals, your pace', art: <PackArt />, tint: '#ffdbe2', on: () => setPicker('pack') },
+    { k: 'pace', n: 'Bunny', d: 'Hold a target pace', art: <Bunny size={52} />, tint: '#ffe0ef', on: () => setPicker('pace') },
   ];
 
   const summary = [choice.kind === 'none' ? 'Solo' : `vs ${choice.kind === 'self' ? 'Boo' : choice.kind === 'pace' ? 'Pace Bunny' : choice.kind === 'pack' ? 'the Pack' : describeChoice(choice, runs, challenges)}`, lvl !== 'off' ? `zombies: ${LEVELS[lvl].label.toLowerCase()}` : ''].filter(Boolean).join(' · ');
@@ -77,82 +72,73 @@ export function Home({ goTab }: { goTab: (t: Tab) => void }) {
 
   return (
     <div className="page home">
-      <div className="hello">
-        <h1>{greeting()}{st.name ? `, ${st.name}` : ''}</h1>
-        <div className="sub">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+      <div className="topline">
+        <button className="avatar" onClick={() => goTab('you')} aria-label="Profile"><You size={40} /></button>
+        <div className="grow">
+          <h1 style={{ fontSize: 26 }}>{st.name ? `Hey ${st.name}` : 'Ready?'}</h1>
+          <div className="muted small">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+        </div>
+        <span className="chip" title="Week streak">🔥 {streak}</span>
       </div>
 
       {saved && (
         <div className="card resume-card">
-          <You size={46} feet />
+          <You size={44} feet />
           <div className="grow">
-            <div style={{ fontWeight: 900 }}>You have a run in progress</div>
-            <div className="muted small num">{fmtDist(saved.distance, u)} {u} · {fmtDuration(saved.moving)} — pick it up?</div>
+            <div style={{ fontWeight: 900 }}>Run still going</div>
+            <div className="muted small num">{fmtDist(saved.distance, u)} {u} · {fmtDuration(saved.moving)}</div>
           </div>
-          <div className="stack" style={{ gap: 6 }}>
+          <div className="stack" style={{ gap: 4, alignItems: 'center' }}>
             <button className="btn sm primary" onClick={() => { unlockAudio(); if (!resumeRecovered()) setSaved(null); }}>Resume</button>
-            <button className="link tiny" style={{ color: 'var(--muted)' }} onClick={() => { discardRecovered(); setSaved(null); }}>Discard</button>
+            <button className="tiny" style={{ fontWeight: 800, opacity: 0.7 }} onClick={() => { discardRecovered(); setSaved(null); }}>Discard</button>
           </div>
         </div>
       )}
-
-      <button className="card week" onClick={() => goTab('you')}>
-        <Ring value={week.dist / st.weeklyGoal} size={60} stroke={7}>
-          <span className="num" style={{ fontSize: 13, fontWeight: 900 }}>{Math.min(999, Math.round((week.dist / st.weeklyGoal) * 100))}%</span>
-        </Ring>
-        <div className="grow">
-          <div><span className="big num">{fmtDist(week.dist, u, 1)}</span> <span className="muted">/ {fmtDist(st.weeklyGoal, u, 0)} {u} this week</span></div>
-          <div className="row muted small" style={{ gap: 6 }}>
-            <Icon name="flame" size={15} color={streak ? 'var(--you)' : 'var(--dim)'} />
-            {streak ? `${streak}-week streak` : 'Start a streak this week'} · {week.runs} run{week.runs === 1 ? '' : 's'}
-          </div>
-        </div>
-      </button>
 
       <div className="section">
         <h2>Who’s chasing you?</h2>
         <div className="cast" role="radiogroup" ref={castRef}>
           {cast.map((c) => (
-            <button key={c.k} role="radio" aria-checked={choice.kind === c.k} className={`who ${choice.kind === c.k ? 'on' : ''}`} onClick={c.on} style={{ opacity: c.k === 'self' && !runs.length ? 0.55 : 1 }}>
-              <div className="art" style={{ background: `color-mix(in srgb, ${c.tint} 12%, transparent)` }}>{c.art}</div>
+            <button key={c.k} role="radio" aria-checked={choice.kind === c.k} className={`who ${choice.kind === c.k ? 'on' : ''} ${c.k === 'self' && !runs.length ? 'off' : ''}`} onClick={c.on}>
+              <span className="ring"><span className="art" style={{ background: c.tint }}>{c.art}</span></span>
               <span className="n">{c.n}</span>
-              <span className="d">{c.d}</span>
             </button>
           ))}
         </div>
-        {choice.kind !== 'none' && (
-          <div className="picked">
-            <span className="grow ellipsis"><b>{describeChoice(choice, runs, challenges)}</b></span>
-            <button className="link" onClick={() => setPicker(choice.kind as Step)}>Change</button>
-          </div>
-        )}
+        <div className="picked">
+          <span className="grow ellipsis">{choice.kind === 'none' ? cast[0].d : <b>{describeChoice(choice, runs, challenges)}</b>}</span>
+          {choice.kind !== 'none' && <button className="link" onClick={() => setPicker(choice.kind as Step)}>Change</button>}
+        </div>
       </div>
 
       <div className="card zcard-home">
         <div className="row" style={{ gap: 12 }}>
-          <Zombie size={50} mood={lvl === 'off' ? 'sad' : 'chase'} className={lvl === 'off' ? '' : 'waddle'} />
+          <Zombie size={54} mood={lvl === 'off' ? 'sad' : 'chase'} className={lvl === 'off' ? '' : 'waddle'} />
           <div className="grow">
-            <div className="t">Zombie surprise</div>
-            <div className="muted small">{lvl === 'off' ? 'Little sprint bursts that pop up mid-run. They just want a hug.' : `${LEVELS[lvl].blurb}. Outrun the hugs!`}</div>
+            <div className="t">Zombie mode</div>
+            <div className="muted small">{lvl === 'off' ? 'Random sprints mid-run. Outrun the horde.' : LEVELS[lvl].blurb}</div>
           </div>
         </div>
         <Seg className="z" value={lvl} options={ZLEVELS} onChange={(v) => setSettings({ zombieLevel: v })} />
       </div>
 
+      <button className="card week" onClick={() => goTab('you')}>
+        <Ring value={week.dist / st.weeklyGoal} size={58} stroke={7} color="var(--ink-accent)">
+          <span className="num" style={{ fontSize: 13, fontWeight: 900 }}>{Math.min(999, Math.round((week.dist / st.weeklyGoal) * 100))}%</span>
+        </Ring>
+        <div className="grow">
+          <div><span className="big num">{fmtDist(week.dist, u, 1)}</span> <span className="muted">/ {fmtDist(st.weeklyGoal, u, 0)} {u} this week</span></div>
+          <div className="muted small">{week.runs} run{week.runs === 1 ? '' : 's'} · {streak ? `${streak}-week streak` : 'start your streak'}</div>
+        </div>
+      </button>
+
       <p className="hint" style={{ alignSelf: 'center' }}>
-        {isNative() ? 'Pocket it — tracking and cues keep going with the screen off.' : lvl !== 'off' ? 'You’ll get a 5-second heads-up before every zombie surge.' : choice.kind === 'none' ? 'Tip: pick someone to chase. Every run becomes a little race.' : 'Your rival starts the moment you do.'}
+        {isNative() ? 'Pocket it. Tracking and voice keep going with the screen off.' : lvl !== 'off' ? '5-second heads-up before every surge.' : 'Pick a rival. Every run becomes a race.'}
       </p>
 
       <div className="start-dock">
-        <button className="start-pill" onClick={go} aria-label="Start run">
-          <span className="go-ico"><Icon name="play" size={22} /></span>
-          <span className="grow stack" style={{ gap: 0, textAlign: 'left' }}>
-            <span className="lbl">Start run</span>
-            <span className="sub ellipsis">{summary}</span>
-          </span>
-          <span className="gps-dot" style={{ background: gpsLine.color }} title={gpsLine.text} />
-        </button>
-        <div className="gps center">{gpsLine.text}</div>
+        <div className="dock-sub"><span className="dot" style={{ background: gpsLine.color, width: 8, height: 8 }} />{summary} · {gpsLine.text}</div>
+        <button className="shutter" onClick={go} aria-label="Start run">GO</button>
       </div>
 
       {picker && <ChasePicker step={picker} onClose={() => setPicker(null)} goTab={goTab} />}

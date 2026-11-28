@@ -40,7 +40,7 @@ export function You({ openRun }: { openRun: (id: string) => void }) {
         <div className="kpi"><Ghost size={34} /><div><div className="v num">{rec.ghostsBeat}</div><div className="l">Rivals beaten</div></div></div>
         <div className="kpi"><Critter size={34} {...PACK_LOOKS[2]} /><div><div className="v num">{rec.packWins}</div><div className="l">Pack wins</div></div></div>
       </div>
-      {rec.escaped > 0 && <div className="card tight row small" style={{ gap: 10 }}><Zombie size={30} mood="sad" /><span><b>{rec.escaped}</b> zombie surges escaped, <b>{rec.caught}</b> hug{rec.caught === 1 ? '' : 's'} received.</span></div>}
+      {rec.escaped > 0 && <div className="card tight row small" style={{ gap: 10 }}><Zombie size={30} mood="sad" /><span><b>{rec.escaped}</b> escaped, <b>{rec.caught}</b> caught.</span></div>}
 
       <div className="section">
         <h2>Last 12 weeks</h2>
