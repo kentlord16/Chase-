@@ -76,6 +76,10 @@ export interface Run {
   series: Series;
   route: RoutePoint[];
   chase?: ChaseSummary;
+  goal?: RunGoal & { hit: boolean };
   source: 'gps' | 'sim';
   notes?: string;
 }
+
+/** An optional target for a run: a distance (metres) or a time (seconds). */
+export interface RunGoal { kind: 'dist' | 'time'; value: number }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
-import type { ZombieLevel } from '../core/types';
+import type { RunGoal, ZombieLevel } from '../core/types';
 import type { Units } from '../core/units';
 
 export interface Settings {
@@ -16,6 +16,7 @@ export interface Settings {
   keepAwake: boolean;
   countdown: boolean;
   zombieLevel: ZombieLevel;
+  goal: RunGoal | null; // target for the next run
   warmup: number; // s
   simulate: boolean; // demo / treadmill-free testing without GPS
   simPace: number; // m/s
@@ -26,7 +27,7 @@ export interface Settings {
 const KEY = 'chase.settings.v1';
 const DEFAULTS: Settings = {
   name: '', units: 'mi', weightKg: 70, weeklyGoal: 16093, voice: true, splitCues: true, sound: true,
-  haptics: true, autoPause: true, keepAwake: !Capacitor.isNativePlatform(), countdown: true, zombieLevel: 'off', warmup: 0,
+  haptics: true, autoPause: true, keepAwake: !Capacitor.isNativePlatform(), countdown: true, zombieLevel: 'off', goal: null, warmup: 0,
   simulate: false, simPace: 2.9, onboarded: false, theme: 'auto',
 };
 

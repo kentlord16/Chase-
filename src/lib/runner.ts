@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { RunSession, type SessionDump, type SessionEvent, type Snapshot } from '../core/session';
-import type { RivalSpec, Run, ZombieLevel } from '../core/types';
+import type { RivalSpec, Run, RunGoal, ZombieLevel } from '../core/types';
 import { fmtDuration, fmtGap, fmtPace, MILE, unitLen } from '../core/units';
 import { buzz, hush, keepAwake, say, tone } from './feedback';
 import { GpsSource, isNative, NativeGpsSource, SimSource, simScale, type LocationSource } from './location';
-import { PACK } from './chase';
+import { PACK, rivalsFor } from './chase';
+import { goalLabel } from './recap';
 import { getSettings } from './settings';
 
 /**
@@ -21,6 +22,9 @@ export interface LiveState {
   error: string | null;
   sim: boolean;
   recovered: boolean;
+  /** The playable 45-second demo: simulated, scripted, never saved. */
+  demo: boolean;
+  goal: RunGoal | null;
   rivals: RivalSpec[];
   zombies: ZombieLevel;
   /** Last thing worth flashing on screen (split, pass, escape…). */
@@ -30,23 +34,25 @@ export interface LiveState {
 let session: RunSession | null = null;
 let source: LocationSource | null = null;
 let timer: number | null = null;
-let state: LiveState = { active: false, snap: null, error: null, sim: false, recovered: false, rivals: [], zombies: 'off', toast: null };
+let state: LiveState = { active: false, snap: null, error: null, sim: false, recovered: false, demo: false, goal: null, rivals: [], zombies: 'off', toast: null };
 const subs = new Set<() => void>();
 const set = (p: Partial<LiveState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
 export const useLive = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
 
 let lastWarnLeft = -1;
+let lastSurgeLeft = -1;
+let lastGoal = 0;
 let lastLoop = 0;
 let lastSave = 0;
 
 /* ---------- checkpointing: a killed app never loses a run ---------- */
 const SAVE_KEY = 'chase.live.v1';
-interface Saved { dump: SessionDump; rivals: RivalSpec[]; zombies: ZombieLevel; sim: boolean; savedAt: number }
+interface Saved { dump: SessionDump; rivals: RivalSpec[]; zombies: ZombieLevel; goal?: RunGoal | null; sim: boolean; savedAt: number }
 
 function checkpoint() {
-  if (!session) return;
+  if (!session || state.demo) return;
   try {
-    const s: Saved = { dump: session.dump(), rivals: state.rivals, zombies: state.zombies, sim: state.sim, savedAt: Date.now() };
+    const s: Saved = { dump: session.dump(), rivals: state.rivals, zombies: state.zombies, goal: state.goal, sim: state.sim, savedAt: Date.now() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
     lastSave = Date.now();
   } catch { /* storage full: keep running */ }
@@ -70,7 +76,7 @@ export function resumeRecovered(): boolean {
     if (!s) return false;
     source = s.sim ? new SimSource(simScale()) : isNative() ? new NativeGpsSource() : new GpsSource();
     session = RunSession.restore(s.dump, source.now());
-    begin(s.rivals, s.zombies);
+    begin(s.rivals, s.zombies, s.goal ?? null);
     set({ recovered: true });
     return true;
   } catch { clearCheckpoint(); return false; }
@@ -84,23 +90,47 @@ if (typeof document !== 'undefined') {
   });
 }
 
-export function startRun(rivals: RivalSpec[], zombies: ZombieLevel) {
+/** Fraction of the goal done (0..1+). */
+export function goalProgress(goal: RunGoal | null, snap: Snapshot | null): number {
+  if (!goal || !snap) return 0;
+  return (goal.kind === 'dist' ? snap.distance : snap.moving) / goal.value;
+}
+
+/**
+ * The playable demo: a pretend runner, the Pack, and one scripted zombie surge a few
+ * seconds in. The player holds a button to sprint. Nothing is saved.
+ */
+export function startDemo() {
+  source = new SimSource(1);
+  session = new RunSession({
+    splitUnit: unitLen(getSettings().units), autoPause: false, rivals: rivalsFor({ kind: 'pack' }, [], [], ''), zombies: 'horde',
+    warmup: 0, weightKg: 70, source: 'sim', demo: { firstAt: 3, dur: 20 },
+  }, source.now());
+  begin(session.opts.rivals, 'horde', null, true);
+  tone('start');
+}
+/** Demo only: hold to sprint. */
+export function demoSprint(on: boolean) { if (state.demo && source instanceof SimSource) source.boost = on ? 0.38 : 0; }
+
+export function startRun(rivals: RivalSpec[], zombies: ZombieLevel, goal: RunGoal | null = null) {
   const st = getSettings();
   source = st.simulate ? new SimSource(simScale()) : isNative() ? new NativeGpsSource() : new GpsSource();
   session = new RunSession({
     splitUnit: unitLen(st.units), autoPause: st.autoPause && !st.simulate, rivals, zombies,
     warmup: st.warmup, weightKg: st.weightKg, source: source.kind,
   }, source.now());
-  begin(rivals, zombies);
+  begin(rivals, zombies, goal);
   tone('start');
   buzz(true);
 }
 
-function begin(rivals: RivalSpec[], zombies: ZombieLevel) {
+function begin(rivals: RivalSpec[], zombies: ZombieLevel, goal: RunGoal | null, demo = false) {
   if (!session || !source) return;
   const st = getSettings();
   const now = source.now();
-  set({ active: true, error: null, recovered: false, sim: source.kind === 'sim', rivals, zombies, toast: null, snap: session.snapshot(now) });
+  const snap = session.snapshot(now);
+  lastGoal = goalProgress(goal, snap);
+  set({ active: true, error: null, recovered: false, demo, goal, sim: source.kind === 'sim', rivals, zombies, toast: null, snap });
   source.start(
     (f) => {
       session?.addFix(f);
@@ -130,7 +160,26 @@ function loop() {
     if (left !== lastWarnLeft && left <= 3 && left > 0) tone('tick');
     lastWarnLeft = left;
   } else lastWarnLeft = -1;
+  // ...and in the last 3 seconds of a surge, so you know when you can ease off without looking.
+  if (z?.phase === 'surge') {
+    const left = Math.ceil(z.left);
+    if (left !== lastSurgeLeft && left <= 3 && left > 0) tone('tick');
+    lastSurgeLeft = left;
+  } else lastSurgeLeft = -1;
   for (const e of events) cue(e, snap);
+  // Goal: one call at halfway, one when it's done.
+  if (state.goal) {
+    const p = goalProgress(state.goal, snap);
+    if (lastGoal < 1 && p >= 1) {
+      tone('win'); buzz(true);
+      toast(`Goal hit · ${goalLabel(state.goal, getSettings().units)}`, 'good', 'you');
+      say(`Goal reached. ${goalLabel(state.goal, getSettings().units)} done.`);
+    } else if (lastGoal < 0.5 && p >= 0.5) {
+      toast('Halfway there', 'info', 'you');
+      say('Halfway to your goal.');
+    }
+    lastGoal = p;
+  }
   set({ snap });
 }
 
@@ -192,11 +241,22 @@ function cue(e: SessionEvent, snap: Snapshot) {
     case 'z-start':
       tone('growl'); buzz(true);
       setTimeout(() => say('Go!'), 600);
-      if (sim) sim.boost = Math.random() < 0.75 ? 0.32 : 0.04; // demo runner usually responds
+      if (sim && !state.demo) sim.boost = Math.random() < 0.75 ? 0.32 : 0.04; // the simulated runner usually responds
+      break;
+    case 'z-half':
+      if (e.safe) say(`Halfway. You're holding them off. ${e.left} seconds.`);
+      else { buzz(true); say(`They're gaining. Push! ${e.left} seconds.`); }
       break;
     case 'z-close': buzz(true); say('Right behind you!'); break;
-    case 'z-escaped': if (sim) sim.boost = 0; tone('win'); buzz(); toast('Escaped 😮‍💨', 'good', 'zombie-sad'); say('Escaped.'); break;
-    case 'z-caught': if (sim) sim.boost = 0; tone('lose'); buzz(true); toast('Caught 💀', 'bad', 'zombie-love'); say('Caught. Get the next one.'); break;
+    case 'z-escaped': {
+      if (sim && !state.demo) sim.boost = 0;
+      const n = snap.zombieTally.streak;
+      tone('win'); buzz();
+      toast(n >= 2 ? `Escaped ×${n} 🔥` : 'Escaped 😮‍💨', 'good', 'zombie-sad');
+      say(n >= 3 ? `Escaped. ${n} in a row.` : n === 2 ? 'Escaped. Two in a row.' : 'Escaped. Ease off.');
+      break;
+    }
+    case 'z-caught': if (sim && !state.demo) sim.boost = 0; tone('lose'); buzz(true); toast('Caught 💀', 'bad', 'zombie-love'); say('Caught. Shake it off.'); break;
   }
 }
 
@@ -238,9 +298,10 @@ export function finishRun(): Run | null {
   if (!session || !source) return null;
   const now = source.now();
   const run = session.finish(now, autoTitle(session.startedAt));
+  if (state.goal) run.goal = { ...state.goal, hit: goalProgress(state.goal, session.snapshot(now)) >= 1 };
   stopAll();
   session = null; source = null;
-  set({ active: false, snap: null, toast: null });
+  set({ active: false, demo: false, snap: null, toast: null });
   tone('win');
   say(`Run complete. ${spokenDist(run.distance)} in ${fmtDuration(run.movingTime).replace(':', ' ')}.`);
   return run;
@@ -249,7 +310,7 @@ export function finishRun(): Run | null {
 export function discardRun() {
   stopAll();
   session = null; source = null;
-  set({ active: false, snap: null, toast: null });
+  set({ active: false, demo: false, snap: null, toast: null });
 }
 
 function spokenDist(m: number) {
