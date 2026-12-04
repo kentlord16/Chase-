@@ -61,6 +61,7 @@ export type ZombieEvent =
   | { type: 'z-nearby'; dur: number }
   | { type: 'z-warning'; dur: number }
   | { type: 'z-start'; dur: number; gap: number }
+  | { type: 'z-half'; left: number; safe: boolean }
   | { type: 'z-close'; gap: number }
   | { type: 'z-escaped'; enc: ZombieEncounter }
   | { type: 'z-caught'; enc: ZombieEncounter };
@@ -81,13 +82,17 @@ export class ZombieDirector {
   private lastS = 0;
   private lastD = 0;
   private warnedClose = false;
+  private saidHalf = false;
   private lastEscaped?: boolean;
   readonly encounters: ZombieEncounter[] = [];
 
-  constructor(readonly level: Exclude<ZombieLevel, 'off'>, readonly warmup: number, seed = Date.now()) {
+  /**
+   * @param demo  scripted first surge for the playable demo: alert at `firstAt` s, lasting `dur` s
+   */
+  constructor(readonly level: Exclude<ZombieLevel, 'off'>, readonly warmup: number, seed = Date.now(), private demo?: { firstAt: number; dur: number }) {
     this.cfg = LEVELS[level];
     this.r = new Rng(seed);
-    this.nextAt = this.slot(0);
+    this.nextAt = demo ? demo.firstAt : this.slot(0);
   }
 
   /** A random alert time inside window `k` (so the surge itself also lands inside it). */
@@ -124,7 +129,7 @@ export class ZombieDirector {
           if (!moving) { this.nextAt = s + 20; break; }
           this.phase = 'nearby';
           this.phaseAt = s;
-          this.dur = Math.round(between(this.r, this.cfg.dur[0], this.cfg.dur[1]) / 5) * 5;
+          this.dur = this.demo && !this.encounters.length ? this.demo.dur : Math.round(between(this.r, this.cfg.dur[0], this.cfg.dur[1]) / 5) * 5;
           ev.push({ type: 'z-nearby', dur: this.dur });
         }
         break;
@@ -146,6 +151,7 @@ export class ZombieDirector {
           this.phase = 'surge';
           this.phaseAt = s;
           this.warnedClose = false;
+          this.saidHalf = false;
           ev.push({ type: 'z-start', dur: this.dur, gap: Math.round(this.gap) });
         }
         break;
@@ -154,6 +160,13 @@ export class ZombieDirector {
         if (dt > 0 && dt < 10) this.gap += dd - this.zSpeed * dt;
         this.closest = Math.min(this.closest, this.gap);
         const left = this.dur - (s - this.phaseAt);
+        // One mid-surge status call, so a runner with the phone in a pocket knows how it's going.
+        if (!this.saidHalf && this.dur >= 20 && left <= this.dur / 2 && left > 5 && this.gap > 0) {
+          this.saidHalf = true;
+          const safe = this.gap >= this.startGap * 0.7;
+          if (!safe) this.warnedClose = true; // "they're gaining" already covers it
+          ev.push({ type: 'z-half', left: Math.round(left), safe });
+        }
         if (!this.warnedClose && this.gap > 0 && this.gap < Math.min(8, this.startGap * 0.35) && left > 4) {
           this.warnedClose = true;
           ev.push({ type: 'z-close', gap: Math.round(this.gap) });

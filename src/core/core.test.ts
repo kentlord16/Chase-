@@ -3,7 +3,7 @@ import { decodeChallenge, encodeChallenge, extractCode } from './codec';
 import { haversine, offset } from './geo';
 import { RivalTracker } from './rival';
 import { bestEffort, distAt, paceSeries, slice, timeAt } from './series';
-import { RunSession } from './session';
+import { escapeStreak, RunSession } from './session';
 import type { Series } from './types';
 import { fmtDuration, fmtPace, parsePace } from './units';
 import { ALERT_SEC, LEVELS, ZombieDirector } from './zombie';
@@ -228,5 +228,28 @@ describe('recovery', () => {
     const run = r.finish(t0 + (sec + 130) * 1000, 'Recovered');
     expect(run.chase?.zombies?.encounters.length).toBeGreaterThan(0);
     expect(run.chase?.rivals[0].name).toBe('Bunny');
+  });
+});
+
+describe('surge coaching + demo', () => {
+  it('gives one mid-surge status call and a scripted demo surge', () => {
+    const z = new ZombieDirector('horde', 0, 9, { firstAt: 4, dur: 20 });
+    const ev: string[] = [];
+    let d = 0, startAt = -1;
+    for (let s = 0; s <= 60; s++) {
+      d += z.view().phase === 'surge' ? 3.9 : 3;
+      for (const e of z.update(s, d, 3, true)) {
+        ev.push(e.type + (e.type === 'z-half' ? (e.safe ? '+' : '-') : ''));
+        if (e.type === 'z-start') startAt = s;
+      }
+    }
+    expect(ev.slice(0, 3)).toEqual(['z-nearby', 'z-warning', 'z-start']);
+    expect(startAt).toBe(4 + ALERT_SEC);
+    expect(ev.filter((e) => e.startsWith('z-half'))).toEqual(['z-half+']);
+    expect(ev).toContain('z-escaped');
+  });
+  it('counts escape streaks, ignoring skips', () => {
+    expect(escapeStreak([{ escaped: false }, { escaped: true }, { escaped: false, skipped: true }, { escaped: true }])).toBe(2);
+    expect(escapeStreak([{ escaped: true }, { escaped: false }])).toBe(0);
   });
 });

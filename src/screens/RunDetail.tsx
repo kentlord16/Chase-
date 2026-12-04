@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Blob, Ghost, PACK_LOOKS, RivalFace, You, Zombie } from '../components/Mascots';
-import { AreaChart, Confirm, Icon, RouteMap, Seg, Sheet, speedCurve } from '../components/ui';
+import { useMemo, useRef, useState } from 'react';
+import { Blob, Face, Ghost, RivalFace, You } from '../components/Mascots';
+import { Sticker } from '../components/Sticker';
+import { AreaChart, Confirm, Icon, RouteMap, Seg, Sheet, speedCurve, useCountUp } from '../components/ui';
 import { encodeChallenge } from '../core/codec';
 import { bestEffort, slice, STANDARD_EFFORTS } from '../core/series';
 import type { Run } from '../core/types';
@@ -10,7 +11,11 @@ import { setChoice } from '../lib/chase';
 import { deleteRun, saveRun, useData } from '../lib/db';
 import { useSettings } from '../lib/settings';
 import { challengeUrl, shareLink } from '../lib/share';
+import { recap } from '../lib/recap';
+import { drawCard, shareImage } from '../lib/sharecard';
 import { newPRs } from '../lib/stats';
+import { newStickers } from '../lib/stickers';
+import { flash } from '../lib/toast';
 
 export function RunDetail({ id, fresh, onBack, onChase }: { id: string; fresh?: boolean; onBack: () => void; onChase: () => void }) {
   const { runs } = useData();
@@ -19,49 +24,82 @@ export function RunDetail({ id, fresh, onBack, onChase }: { id: string; fresh?: 
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const artRef = useRef<HTMLDivElement>(null);
   const prs = useMemo(() => (run ? newPRs(run, runs) : []), [run, runs]);
-  if (!run) return <div className="page"><button className="icon-btn" onClick={onBack}><Icon name="back" /></button><p className="muted">Run not found.</p></div>;
+  const earned = useMemo(() => (run ? newStickers(run, runs, st.weeklyGoal) : []), [run, runs, st.weeklyGoal]);
+  if (!run) return <div className="page"><button className="icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" /></button><p className="muted">Run not found.</p></div>;
   const u = st.units;
   const avg = run.movingTime ? run.distance / run.movingTime : 0;
   const curve = speedCurve(run.series);
   const elev = run.route.filter((p) => p[2] != null).map((p) => [p[3], p[2]!] as [number, number]);
+  const rc = recap(run, u, prs.length);
+
+  const shareCard = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const art = [...(artRef.current?.querySelectorAll('svg') ?? [])] as SVGElement[];
+      const blob = await drawCard(run, rc, u, art);
+      const res = await shareImage(blob, `${rc.title}. ${fmtDist(run.distance, u)} ${u} on Chase.`);
+      if (res === 'saved') flash('Image saved', 'you');
+      else if (res === 'failed') flash('Couldn’t make the image', 'ghost-sad');
+    } catch { flash('Couldn’t make the image', 'ghost-sad'); }
+    setBusy(false);
+  };
 
   return (
     <div className="page">
       <div className="topbar">
-        <button className="icon-btn" onClick={onBack} aria-label="Back"><Icon name={fresh ? 'x' : 'back'} /></button>
+        <button className="icon-btn" onClick={onBack} aria-label={fresh ? 'Close' : 'Back'}><Icon name={fresh ? 'x' : 'back'} /></button>
         <div className="grow">
           {editing ? (
-            <input className="input" autoFocus defaultValue={run.title} onBlur={(e) => { setEditing(false); const t = e.target.value.trim(); if (t && t !== run.title) void saveRun({ ...run, title: t }); }}
+            <input className="input" autoFocus defaultValue={run.title} maxLength={60} onBlur={(e) => { setEditing(false); const t = e.target.value.trim(); if (t && t !== run.title) void saveRun({ ...run, title: t }); }}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
           ) : (
-            <button onClick={() => setEditing(true)} style={{ textAlign: 'left', width: '100%' }}>
-              <h1 className="ellipsis">{run.title}</h1>
-              <div className="muted" style={{ fontSize: 13.5 }}>{new Date(run.startedAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{run.source === 'sim' ? ' · demo' : ''}</div>
+            <button onClick={() => setEditing(true)} style={{ textAlign: 'left', width: '100%' }} aria-label="Rename run">
+              <h1 className="ellipsis">{run.title} <Icon name="pencil" size={15} color="var(--dim)" /></h1>
+              <div className="muted" style={{ fontSize: 13.5 }}>{new Date(run.startedAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{run.source === 'sim' ? ' · simulated' : ''}</div>
             </button>
           )}
         </div>
-        <button className="icon-btn" onClick={() => setSharing(true)} aria-label="Send as challenge"><Icon name="share" size={19} /></button>
+        <button className="icon-btn" onClick={shareCard} aria-label="Share result image" disabled={busy}><Icon name="share" size={19} /></button>
       </div>
 
-      <Celebrate run={run} u={u} prs={prs.length} />
+      <div className={`card celebrate ${rc.win ? 'win' : ''}`}>
+        {rc.win && fresh && <Confetti />}
+        <div className="cast-row" ref={artRef}>{rc.cast.map((f, i) => <Face key={i} face={f} size={f === 'you' ? 58 : 48} />)}</div>
+        <div className="big">{rc.title}</div>
+        {rc.lines.map((l, i) => <div key={i} className="muted small">{l}</div>)}
+      </div>
 
-      {prs.length > 0 && (
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          {prs.map((p) => <span key={p.key} className="badge y"><Icon name="trophy" size={13} /> {p.label} best · {fmtDuration(p.sec)}</span>)}
+      {(prs.length > 0 || earned.length > 0) && (
+        <div className="unlocks">
+          {earned.map((d) => (
+            <div key={d.id} className="unlock"><Sticker def={d} size={56} className={fresh ? 'pop-in' : ''} /><div><div className="k">New sticker</div><div className="n">{d.name}</div></div></div>
+          ))}
+          {prs.map((p) => (
+            <div key={p.key} className="unlock"><span className="pr-ico"><Icon name="trophy" size={26} /></span><div><div className="k">Personal best</div><div className="n num">{p.label} · {fmtDuration(p.sec)}</div></div></div>
+          ))}
         </div>
       )}
 
-      <div className="card" style={{ padding: 10 }}><RouteMap route={run.route} /></div>
-
       <div className="card stats-grid">
-        <Stat v={fmtDist(run.distance, u)} l={u === 'mi' ? 'Miles' : 'Kilometers'} />
-        <Stat v={fmtDuration(run.movingTime)} l="Moving time" />
+        <Stat v={fmtDist(run.distance, u)} n={run.distance} fmt={(x) => fmtDist(x, u)} l={u === 'mi' ? 'Miles' : 'Kilometers'} anim={fresh} />
+        <Stat v={fmtDuration(run.movingTime)} n={run.movingTime} fmt={(x) => fmtDuration(x)} l="Moving time" anim={fresh} />
         <Stat v={fmtPace(avg, u)} l={`Avg pace ${paceLabel(u)}`} />
         <Stat v={`${u === 'mi' ? Math.round(run.elevGain * 3.281) : run.elevGain}`} l={`Climb ${u === 'mi' ? 'ft' : 'm'}`} />
-        <Stat v={String(run.calories)} l="Calories" />
+        <Stat v={String(run.calories)} n={run.calories} fmt={(x) => String(Math.round(x))} l="Calories" anim={fresh} />
         <Stat v={fmtDuration(run.elapsedTime)} l="Elapsed" />
       </div>
+
+      <div className="actions">
+        <button className="act" onClick={shareCard} disabled={busy}><span className="ico"><Icon name="image" /></span>{busy ? 'Making…' : 'Share result'}</button>
+        <button className="act" onClick={() => setSharing(true)}><span className="ico"><Blob size={30} color="#2fb8ff" /></span>Challenge a friend</button>
+        <button className="act" onClick={() => { setChoice({ kind: 'self', runId: run.id }); flash('Boo will replay this run next time', 'ghost'); onChase(); }}><span className="ico"><Ghost size={30} /></span>Race its ghost</button>
+      </div>
+
+      <div className="card" style={{ padding: 10 }}><RouteMap route={run.route} /></div>
 
       {run.chase && <ChaseRecap run={run} />}
 
@@ -79,60 +117,20 @@ export function RunDetail({ id, fresh, onBack, onChase }: { id: string; fresh?: 
         </div>
       )}
 
-      <div className="section">
-        <button className="btn block" onClick={() => { setChoice({ kind: 'self', runId: run.id }); onChase(); }}><Ghost size={24} />Race this run’s ghost next time</button>
-        <button className="btn block" onClick={() => setSharing(true)}><Blob size={24} color="#2fb8ff" />Challenge a friend</button>
-        <button className="btn block ghost danger" onClick={() => setAsking(true)}><Icon name="trash" size={18} />Delete run</button>
-      </div>
+      <button className="btn block ghost danger" onClick={() => setAsking(true)}><Icon name="trash" size={18} />Delete run</button>
 
-      {fresh && <button className="btn primary block" onClick={onBack}>Done</button>}
+      {fresh && <div className="done-dock"><button className="btn primary block" onClick={onBack}>Done</button></div>}
       {sharing && <ShareSheet run={run} onClose={() => setSharing(false)} />}
       {asking && <Confirm art={<Ghost size={60} mood="sad" />} title="Delete this run?" body="It’ll be gone for good, along with its ghost." yes="Delete run" danger onYes={() => { void deleteRun(run.id); onBack(); }} onClose={() => setAsking(false)} />}
     </div>
   );
 }
 
-const Stat = ({ v, l }: { v: string; l: string }) => <div className="stat"><div className="v num">{v}</div><div className="l">{l}</div></div>;
-
-/** The top card: the cast reacts to how it went. */
-function Celebrate({ run, u, prs }: { run: Run; u: Units; prs: number }) {
-  const c = run.chase;
-  const solo = c?.rivals.find((r) => r.kind !== 'bot');
-  const bots = c?.rivals.filter((r) => r.kind === 'bot') ?? [];
-  const enc = c?.zombies?.encounters.filter((e) => !e.skipped) ?? [];
-  const esc = enc.filter((e) => e.escaped).length;
-  const lines: string[] = [];
-  let title = prs ? `New PR${prs > 1 ? 's' : ''} 🏆` : 'Run done ✅';
-  let win = prs > 0;
-  const art: ReactNode[] = [<You key="you" size={58} feet className="hop" />];
-  if (solo) {
-    const who = solo.kind === 'self' ? 'Boo' : solo.kind === 'pace' ? 'Pace Bunny' : solo.name;
-    const where = solo.finish ? ` over ${fmtDist(solo.finish, u, solo.finish % 1000 ? 2 : 1)} ${u}` : '';
-    title = solo.beat ? `You beat ${who} 🏆` : `${who} got you`;
-    win = win || solo.beat;
-    lines.push(solo.beat ? `By ${fmtGap(solo.margin)}${where}.` : `By ${fmtGap(-solo.margin)}${where}. Rematch?`);
-    art.unshift(solo.kind === 'self' ? <Ghost key="g" size={50} mood={solo.beat ? 'sad' : 'wink'} className="bob" /> : <RivalFace key="r" kind={solo.kind} name={solo.name} size={48} />);
-  }
-  if (bots.length) {
-    const place = 1 + bots.filter((b) => !b.beat).length;
-    if (!solo) { title = place === 1 ? 'Won the Pack 🏆' : `${ordinal(place)} in the Pack`; win = win || place === 1; }
-    else lines.push(place === 1 ? 'And you won the Pack!' : `${ordinal(place)} of ${bots.length + 1} in the Pack.`);
-    if (!solo) art.push(<Blob key="b" size={42} {...PACK_LOOKS[0]} />);
-  }
-  if (enc.length) {
-    lines.push(esc === enc.length ? `Escaped all ${enc.length} zombie surge${enc.length > 1 ? 's' : ''}!` : `Escaped ${esc} of ${enc.length} zombie surges · caught ${enc.length - esc}.`);
-    art.push(<Zombie key="z" size={46} mood={esc === enc.length ? 'sad' : 'love'} className={esc === enc.length ? '' : 'bob'} />);
-    if (!solo && !bots.length) { title = esc === enc.length ? 'Untouchable 🧟' : esc ? 'Mostly escaped' : 'Caught every time 💀'; win = win || esc === enc.length; }
-  }
-  if (!lines.length) lines.push(`${fmtDist(run.distance, u)} ${u} in ${fmtDuration(run.movingTime)}.`);
-  return (
-    <div className={`card celebrate ${win ? 'win' : ''}`}>
-      {win && <Confetti />}
-      <div className="cast-row">{art}</div>
-      <div className="big">{title}</div>
-      {lines.map((l, i) => <div key={i} className="muted small">{l}</div>)}
-    </div>
-  );
+function Stat({ v, l, n, fmt, anim }: { v: string; l: string; n?: number; fmt?: (x: number) => string; anim?: boolean }) {
+  return <div className="stat"><div className="v num">{anim && n != null && fmt ? <CountUp n={n} fmt={fmt} /> : v}</div><div className="l">{l}</div></div>;
+}
+function CountUp({ n, fmt }: { n: number; fmt: (x: number) => string }) {
+  return <>{fmt(useCountUp(n))}</>;
 }
 
 function Confetti() {
@@ -146,7 +144,6 @@ function Confetti() {
   );
 }
 
-const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
 function ChaseRecap({ run }: { run: Run }) {
   const c = run.chase!;
@@ -173,10 +170,10 @@ function ChaseRecap({ run }: { run: Run }) {
         <div className="section"><h2>Zombie log · {LEVELS[z.level as Exclude<typeof z.level, 'off'>]?.label}</h2>
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="zlog">
-              {z.encounters.map((e, i) => <span key={i} className={`zpill ${e.skipped ? 'sk' : e.escaped ? 'ok' : 'no'}`} title={`${e.dur}s at ${fmtDuration(e.at)}`}>{e.skipped ? '–' : e.escaped ? '✓' : '💀'}</span>)}
+              {z.encounters.map((e, i) => <span key={i} className={`zpill ${e.skipped ? 'sk' : e.escaped ? 'ok' : 'no'}`} title={`${e.dur}s at ${fmtDuration(e.at)}`}>{e.skipped ? '–' : <Icon name={e.escaped ? 'shield' : 'skull'} size={16} stroke={2.5} />}</span>)}
             </div>
             <div className="muted" style={{ fontSize: 14 }}>
- ✓ escaped · 💀 caught — {z.encounters.filter((e) => !e.skipped).length} surges · {z.encounters.reduce((s, e) => s + (e.skipped ? 0 : e.dur), 0)} s of hard running
+{z.encounters.filter((e) => !e.skipped).length} surges · {z.encounters.reduce((s, e) => s + (e.skipped ? 0 : e.dur), 0)} s of hard running
               {(() => { const close = z.encounters.filter((e) => e.escaped).map((e) => e.closest); return close.length ? ` · closest call ${Math.min(...close)} m` : ''; })()}
             </div>
           </div>
@@ -241,7 +238,7 @@ function ShareSheet({ run, onClose }: { run: Run; onClose: () => void }) {
       <div className="field"><label>Challenge name</label><input className="input" placeholder={title} value={name} onChange={(e) => setName(e.target.value)} maxLength={50} /></div>
       <div className="card tight row between">
         <span className="muted">Target</span>
-        <span className="num" style={{ fontWeight: 650 }}>{fmtDist(dist, u)} {u} · {fmtDuration(sec)} · {fmtPace(dist / sec, u)}{paceLabel(u)}</span>
+        <span className="num" style={{ fontWeight: 800 }}>{fmtDist(dist, u)} {u} · {fmtDuration(sec)} · {fmtPace(dist / sec, u)}{paceLabel(u)}</span>
       </div>
       {!st.name && <p className="dim" style={{ fontSize: 13 }}>Tip: set your name under You → Profile so friends know who sent it.</p>}
       <button className="btn primary block" onClick={send}><Icon name="share" size={18} />Send challenge link</button>

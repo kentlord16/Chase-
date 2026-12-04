@@ -22,6 +22,15 @@ React + TypeScript + Vite, wrapped with Capacitor for **iOS** and **Android**, a
 - **Not now** or **Skip** on any surge, with no penalty.
 - Relative difficulty: cruising at your normal pace gets you caught about 60% of the way in, and a real pick-up gets you away.
 
+## Made to keep you coming back
+- **Playable demo.** New users get a 45-second demo on the Home screen: a pretend run where zombies show up and you hold a button to sprint. Nothing is saved.
+- **Stickers.** 20 collectible feats (First Steps, Ghostbuster, Untouchable, Close Call, Hot Streak…). They are derived from run history each time, so there's nothing extra to store. New ones are revealed on the run summary; the full book is on the You tab.
+- **Eyes-free surges.** With the phone in a pocket you still know how a surge is going: a halfway call ("holding them off" or "they're gaining, push"), ticks for the last three seconds, and escape streaks called out ("three in a row").
+- **Run goals.** Optional distance or time goal with a progress bar, a halfway call and a "goal reached" call.
+- **Share image.** Any run can be exported as a story-sized result image (drawn on a canvas, no server) through the system share sheet.
+- **Works offline.** A small service worker caches the web app after the first visit, so it opens with no signal. PNG home-screen icons are included.
+- **Simulated runs stay separate.** Runs made in Demo mode only show while Demo mode is on, so they never affect real totals, bests, streaks or stickers.
+
 ## Look
 Flat, high-contrast and bold: pure white / pure black, gray cards with no borders, yellow for the main action, pill buttons, heavy Figtree type. Rivals appear as story bubbles, Start is a shutter-style **GO** button, and the characters are sticker-style with thick black outlines.
 
@@ -44,7 +53,7 @@ After a run: a story-style result card (yellow when you win), plus route, pace a
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # engine tests: geo, ghosts, best efforts, zombies, session, recovery, share codes
+npm test           # engine tests: geo, ghosts, best efforts, zombie timing and coaching, session, recovery, share codes
 npm run build
 ```
 
@@ -65,8 +74,9 @@ src/core/          pure, tested logic (no DOM)
   rival.ts         RivalTracker: ghost / bunny / pack gaps, passes, finish lines
   series.ts        [seconds, metres] interpolation, best efforts, slicing ghosts out of runs
   codec.ts         challenge ⇄ short URL-safe code
-src/lib/           GPS (native background / web / simulator), runner + checkpoints, voice & haptics, storage
-src/components/    Mascots.tsx (the cast, flat sticker SVGs), ui.tsx, ChasePicker, Countdown
+src/lib/           GPS (native background / web / simulator), runner + checkpoints, voice & haptics, storage,
+                   stickers, run recap, share image
+src/components/    Mascots.tsx (the cast, flat sticker SVGs), Sticker.tsx, Hazard.tsx, ui.tsx, ChasePicker, Countdown
 src/screens/       Home · Live · RunDetail · Chase · Activity · You · ChallengeOpen · Onboarding
 ```
 
