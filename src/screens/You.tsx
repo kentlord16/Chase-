@@ -1,46 +1,57 @@
-import { Blob as Critter, Ghost, PACK_LOOKS, You as YouBlob, Zombie } from '../components/Mascots';
-import { Icon, Seg, Toggle } from '../components/ui';
+import { useMemo, useState } from 'react';
+import { You as YouBlob } from '../components/Mascots';
+import { Sticker } from '../components/Sticker';
+import { Icon, Seg, Sheet, Toggle } from '../components/ui';
 import { isNative } from '../lib/location';
 import { fmtDist, fmtDuration, fmtPace, MILE, paceLabel, unitLen } from '../core/units';
 import { getData, useData } from '../lib/db';
 import { setSettings, useSettings, type Settings } from '../lib/settings';
 import { chaseRecord, personalRecords, weekStreak, weeklyTotals } from '../lib/stats';
+import { stickerStates, type StickerState } from '../lib/stickers';
 
 export function You({ openRun }: { openRun: (id: string) => void }) {
   const st = useSettings();
   const { runs } = useData();
   const u = st.units;
+  const [settings, setSettingsOpen] = useState(false);
+  const [peek, setPeek] = useState<StickerState | null>(null);
   const total = runs.reduce((s, r) => s + r.distance, 0);
-  const longest = runs.reduce((m, r) => Math.max(m, r.distance), 0);
   const weeks = weeklyTotals(runs, 12);
   const maxW = Math.max(st.weeklyGoal, ...weeks.map((w) => w.dist));
   const prs = personalRecords(runs);
   const rec = chaseRecord(runs);
-
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify({ runs: getData().runs, challenges: getData().challenges }, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `chase-export-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  };
-
-  const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setSettings({ [k]: v } as Partial<Settings>);
+  const stickers = useMemo(() => stickerStates(runs, st.weeklyGoal), [runs, st.weeklyGoal]);
+  const got = stickers.filter((x) => x.earned).length;
+  const streak = weekStreak(runs);
 
   return (
     <div className="page">
       <div className="row" style={{ gap: 14 }}>
-        <YouBlob size={64} feet className="bob" />
-        <div><h1>{st.name || 'You'}</h1><div className="muted small">{runs.length} run{runs.length === 1 ? '' : 's'} · {weekStreak(runs)}-week streak</div></div>
+        <span className="avatar lg"><YouBlob size={58} /></span>
+        <div className="grow">
+          <h1>{st.name || 'You'}</h1>
+          <div className="muted small">{runs.length} run{runs.length === 1 ? '' : 's'}{streak ? ` · ${streak}-week streak` : ''}{st.simulate ? ' · demo mode' : ''}</div>
+        </div>
+        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings"><Icon name="settings" size={20} /></button>
       </div>
 
-      <div className="kpis">
-        <div className="kpi"><div><div className="v num">{fmtDist(total, u, 0)}<span className="dim" style={{ fontSize: 15 }}> {u}</span></div><div className="l">All-time distance</div></div></div>
-        <div className="kpi"><div><div className="v num">{fmtDist(longest, u, 1)}<span className="dim" style={{ fontSize: 15 }}> {u}</span></div><div className="l">Longest run</div></div></div>
-        <div className="kpi"><Ghost size={34} /><div><div className="v num">{rec.ghostsBeat}</div><div className="l">Rivals beaten</div></div></div>
-        <div className="kpi"><Critter size={34} {...PACK_LOOKS[2]} /><div><div className="v num">{rec.packWins}</div><div className="l">Pack wins</div></div></div>
+      <div className="kpis four">
+        <div className="kpi"><div><div className="v num">{fmtDist(total, u, total >= 160934 ? 0 : 1)}</div><div className="l">{u === 'mi' ? 'Miles' : 'Km'} all-time</div></div></div>
+        <div className="kpi"><div><div className="v num">{rec.ghostsBeat + rec.packWins}</div><div className="l">Races won</div></div></div>
+        <div className="kpi"><div><div className="v num">{rec.escaped}<span className="dim" style={{ fontSize: 15 }}>/{rec.escaped + rec.caught}</span></div><div className="l">Zombies escaped</div></div></div>
       </div>
-      {rec.escaped > 0 && <div className="card tight row small" style={{ gap: 10 }}><Zombie size={30} mood="sad" /><span><b>{rec.escaped}</b> escaped, <b>{rec.caught}</b> caught.</span></div>}
+
+      <div className="section">
+        <div className="row between"><h2>Stickers</h2><span className="muted small num" style={{ fontWeight: 800 }}>{got} of {stickers.length}</span></div>
+        <div className="card sticker-grid">
+          {[...stickers].sort((a, b) => Number(b.earned) - Number(a.earned)).map((x) => (
+            <button key={x.def.id} className="sticker-cell" onClick={() => setPeek(x)} aria-label={`${x.def.name}${x.earned ? '' : ' (locked)'}`}>
+              <Sticker def={x.def} earned={x.earned} size={62} />
+              <span className={`n ${x.earned ? '' : 'dim'}`}>{x.def.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="section">
         <h2>Last 12 weeks</h2>
@@ -71,6 +82,39 @@ export function You({ openRun }: { openRun: (id: string) => void }) {
         ) : <div className="card muted" style={{ fontSize: 14.5 }}>Run 1 km to set your first best effort. Bests are found anywhere inside a run, not just from the start.</div>}
       </div>
 
+      {settings && <SettingsSheet onClose={() => setSettingsOpen(false)} total={total} />}
+      {peek && (
+        <Sheet title="" onClose={() => setPeek(null)}>
+          <div className="sheet-hero">
+            <Sticker def={peek.def} earned={peek.earned} size={120} className={peek.earned ? 'pop-in' : ''} />
+            <h3>{peek.def.name}</h3>
+            <p className="muted small">{peek.def.how}</p>
+            {peek.earned ? <span className="badge ok"><Icon name="check" size={13} stroke={3} /> Collected</span>
+              : peek.def.need > 1 ? (
+                <div className="progress"><div className="bar"><i style={{ width: `${(peek.have / peek.def.need) * 100}%` }} /></div><span className="num">{peek.have} / {peek.def.need}</span></div>
+              ) : <span className="badge">Not yet</span>}
+          </div>
+          <button className="btn block" onClick={() => setPeek(null)}>Close</button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function SettingsSheet({ onClose, total }: { onClose: () => void; total: number }) {
+  const st = useSettings();
+  const { runs } = useData();
+  const u = st.units;
+  const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setSettings({ [k]: v } as Partial<Settings>);
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify({ runs: getData().runs, challenges: getData().challenges }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `chase-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  return (
+    <Sheet title="Settings" onClose={onClose}>
       <div className="section">
         <h2>Profile</h2>
         <div className="list">
@@ -107,9 +151,9 @@ export function You({ openRun }: { openRun: (id: string) => void }) {
       </div>
 
       <div className="section">
-        <h2>Demo & data</h2>
+        <h2>Demo &amp; data</h2>
         <div className="list">
-          <Row t="Demo mode" s="Simulated GPS runner — try Chase from the couch" on={st.simulate} set={set('simulate')} />
+          <Row t="Demo mode" s="A simulated runner, for trying every mode indoors. Its runs stay separate from your real ones." on={st.simulate} set={set('simulate')} />
           {st.simulate && <div className="setting"><div className="grow">Demo runner pace</div>
             <select value={st.simPace} onChange={(e) => setSettings({ simPace: Number(e.target.value) })}>
               {[2.2, 2.5, 2.7, 2.9, 3.1, 3.4, 3.8, 4.3].map((v) => <option key={v} value={v}>{fmtPace(v, u)}{paceLabel(u)}</option>)}
@@ -118,7 +162,7 @@ export function You({ openRun }: { openRun: (id: string) => void }) {
         </div>
         <p className="dim" style={{ fontSize: 12.5, textAlign: 'center' }}>Everything stays on this device. {runs.length} runs · {fmtDuration(runs.reduce((s, r) => s + r.movingTime, 0), true)} total · {(total / MILE).toFixed(0)} mi</p>
       </div>
-    </div>
+    </Sheet>
   );
 }
 

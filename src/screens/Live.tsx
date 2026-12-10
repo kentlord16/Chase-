@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HazardSign, Tape } from '../components/Hazard';
+import { HazardSign, Tape, Trefoil } from '../components/Hazard';
 import { Face, RivalFace, You, Zombie } from '../components/Mascots';
 import { Confirm, Icon, Ring } from '../components/ui';
 import type { RivalView } from '../core/rival';
@@ -7,7 +7,8 @@ import type { Snapshot } from '../core/session';
 import type { Run } from '../core/types';
 import { fmtDist, fmtDuration, fmtGap, fmtPace, paceLabel, type Units } from '../core/units';
 import type { ZombieView } from '../core/zombie';
-import { discardRun, finishRun, pauseRun, resumeRun, simBoost, simNudge, skipZombie, useLive } from '../lib/runner';
+import { goalLabel } from '../lib/recap';
+import { demoSprint, discardRun, finishRun, goalProgress, pauseRun, resumeRun, simBoost, simNudge, skipZombie, startDemo, useLive } from '../lib/runner';
 import { useSettings } from '../lib/settings';
 
 export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
@@ -28,6 +29,10 @@ export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
   if (!snap) return null;
   const u = st.units;
   const paused = snap.status === 'paused' || snap.status === 'autopaused';
+  const z = snap.zombie;
+  const gp = goalProgress(live.goal, snap);
+  // Demo: once the scripted surge is settled, show the wrap-up.
+  const demoDone = live.demo && snap.zombieTally.escaped + snap.zombieTally.caught > 0 && z?.phase !== 'surge';
 
   const finish = () => {
     if (snap.distance < 50) { setAsk('short'); return; }
@@ -38,11 +43,11 @@ export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
   return (
     <div className="live">
       <div className="live-top">
-        <GpsPill snap={snap} sim={live.sim} />
+        <GpsPill snap={snap} sim={live.sim} demo={live.demo} />
         <div className="num muted" style={{ fontSize: 14.5, fontWeight: 850 }}>
           {live.zombies !== 'off' ? <ZTally snap={snap} /> : fmtDuration(snap.elapsed)}
         </div>
-        <button className="icon-btn" onClick={() => setLocked(true)} aria-label="Lock screen"><Icon name="lock" size={19} /></button>
+        {live.demo ? <span style={{ width: 44 }} /> : <button className="icon-btn" onClick={() => setLocked(true)} aria-label="Lock screen"><Icon name="lock" size={19} /></button>}
       </div>
 
       {live.error && <div className="card tight small" style={{ color: 'var(--friend)' }}>{live.error}</div>}
@@ -53,16 +58,37 @@ export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
         <div className="u">{u === 'mi' ? 'Miles' : 'Kilometers'}</div>
       </div>
 
+      {live.goal && (
+        <div className="goalbar" role="progressbar" aria-valuenow={Math.round(Math.min(1, gp) * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="bar"><i style={{ width: `${Math.min(1, gp) * 100}%` }} className={gp >= 1 ? 'done' : ''} /></div>
+          <span className="num">{gp >= 1 ? `Goal hit · ${goalLabel(live.goal, u)}` : live.goal.kind === 'dist' ? `${fmtDist(Math.max(0, live.goal.value - snap.distance), u)} ${u} to ${goalLabel(live.goal, u)}` : `${fmtDuration(Math.max(0, live.goal.value - snap.moving))} left of ${goalLabel(live.goal, u)}`}</span>
+        </div>
+      )}
+
       <div className="metrics">
         <div className="metric"><div className="v num">{fmtDuration(snap.moving)}</div><div className="l">Time</div></div>
         <div className="metric"><div className="v num">{fmtPace(snap.avgSpeed, u)}</div><div className="l">Avg {paceLabel(u)}</div></div>
         <div className="metric"><div className="v num">{fmtPace(snap.speed, u)}</div><div className="l">Now {paceLabel(u)}</div></div>
       </div>
 
-      {snap.zombie && snap.zombie.phase !== 'idle' && <ZombieCard z={snap.zombie} speed={snap.speed} u={u} />}
+      {live.demo && z?.phase === 'idle' && !demoDone && (
+        <div className="card tight demo-tip"><b>This is a pretend run.</b> Something’s about to chase you. When it does, hold <b>SPRINT</b>.</div>
+      )}
+      {z && z.phase !== 'idle' && <ZombieCard z={z} speed={snap.speed} u={u} demo={live.demo} />}
+      {z && z.phase === 'idle' && !live.demo && !paused && (
+        <div className="lurk" aria-label="Zombie mode is on"><Trefoil size={16} color="currentColor" className="spin-slow" />Zombies lurking<span className="dim" style={{ textTransform: 'capitalize' }}>· {live.zombies}</span></div>
+      )}
       {snap.rivals.length === 1 && <RivalCard r={snap.rivals[0]} u={u} />}
       {snap.rivals.length > 1 && <PackCard rivals={snap.rivals} snap={snap} />}
 
+      {live.demo ? (
+        <div className="controls demo-controls">
+          <button className="sprint" onPointerDown={() => demoSprint(true)} onPointerUp={() => demoSprint(false)} onPointerLeave={() => demoSprint(false)} onPointerCancel={() => demoSprint(false)} onContextMenu={(e) => e.preventDefault()}>
+            <Icon name="run" size={26} />Hold to sprint
+          </button>
+          <button className="link tiny" style={{ color: 'var(--muted)' }} onClick={discardRun}>End demo</button>
+        </div>
+      ) : (
       <div className="controls">
         {paused ? (
           <>
@@ -73,13 +99,29 @@ export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
           <div><button className="ctl main" onClick={pauseRun} aria-label="Pause"><Icon name="pause" size={34} /></button><div className="ctl-l">Pause</div></div>
         )}
       </div>
+      )}
 
-      {live.sim && <SimBar />}
+      {live.sim && !live.demo && <SimBar />}
       {paused && snap.distance < 50 && <button className="link tiny" style={{ alignSelf: 'center', color: 'var(--muted)' }} onClick={() => setAsk('discard')}>Discard run</button>}
 
       {toastKey > 0 && live.toast && (
         <div key={toastKey} className={`toast ${live.toast.tone}`}>
           {live.toast.face && <Face face={live.toast.face} size={26} />}{live.toast.text}
+        </div>
+      )}
+      {demoDone && (
+        <div className="scrim">
+          <div className="sheet" role="dialog" aria-label="Demo finished">
+            <div className="sheet-hero">
+              <div className="row" style={{ gap: 0, alignItems: 'flex-end' }}>
+                <Zombie size={62} mood={snap.zombieTally.escaped ? 'sad' : 'love'} /><You size={66} feet className={snap.zombieTally.escaped ? 'hop' : ''} />
+              </div>
+              <h3>{snap.zombieTally.escaped ? 'You got away. That’s the game.' : 'Caught! Sprint sooner next time.'}</h3>
+              <p className="muted small">On a real run you sprint with your legs, not your thumb. Pick a rival, switch zombies on, and hit GO.</p>
+            </div>
+            <button className="btn primary block" onClick={discardRun}>Set up my first run</button>
+            <button className="btn block ghost" onClick={() => { discardRun(); startDemo(); }}>Play again</button>
+          </div>
         </div>
       )}
       {locked && (
@@ -102,32 +144,34 @@ export function Live({ onFinished }: { onFinished: (r: Run) => void }) {
   );
 }
 
-function GpsPill({ snap, sim }: { snap: Snapshot; sim: boolean }) {
+function GpsPill({ snap, sim, demo }: { snap: Snapshot; sim: boolean; demo: boolean }) {
   const c = sim ? 'var(--friend)' : snap.gps === 'good' ? 'var(--good)' : snap.gps === 'poor' ? 'var(--friend)' : 'var(--bad)';
-  const t = sim ? 'Demo' : snap.gps === 'none' ? 'No GPS' : 'GPS';
+  const t = demo ? 'Demo' : sim ? 'Simulated' : snap.gps === 'none' ? 'No GPS' : snap.gps === 'poor' ? 'Weak GPS' : 'GPS';
   return <span className="gps" style={{ minWidth: 60 }}><span className="dot" style={{ background: c }} />{t}</span>;
 }
 
+/** Escapes and catches so far, plus the current escape streak. */
 function ZTally({ snap }: { snap: Snapshot }) {
-  const { escaped, caught } = snap.zombieTally;
+  const { escaped, caught, streak } = snap.zombieTally;
   return (
-    <span className="row" style={{ gap: 6 }} aria-label={`${escaped} escaped, ${caught} caught`}>
-      <Zombie size={22} />
-      <span className="good">{escaped}</span><span className="dim">·</span><span style={{ color: caught ? 'var(--pace)' : 'var(--dim)' }}>{caught}</span>
+    <span className="ztally" aria-label={`${escaped} escaped, ${caught} caught`}>
+      <span className="pillet ok"><Icon name="shield" size={14} stroke={2.6} />{escaped}</span>
+      <span className={`pillet ${caught ? 'no' : ''}`}><Icon name="skull" size={14} stroke={2.4} />{caught}</span>
+      {streak >= 2 && <span className="pillet hot"><Icon name="flame" size={14} stroke={2.4} />{streak}</span>}
     </span>
   );
 }
 
 /** Three zombies shuffling after you. Their distance on screen is your real lead. */
-function Horde({ mood = 'chase', left, sleepy }: { mood?: 'chase' | 'sad' | 'love'; left: number; sleepy?: boolean }) {
+function Horde({ left }: { left: number }) {
   return (
     <div className="horde" style={{ left: `${left}%` }}>
-      {[0, 1, 2].map((i) => <Zombie key={i} size={i === 1 ? 40 : 34} mood={mood} className={sleepy ? 'wiggle' : mood === 'chase' ? 'waddle' : ''} />)}
+      {[0, 1, 2].map((i) => <Zombie key={i} size={i === 1 ? 40 : 34} className="waddle" />)}
     </div>
   );
 }
 
-function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units }) {
+function ZombieCard({ z, speed, u, demo }: { z: ZombieView; speed: number; u: Units; demo?: boolean }) {
   if (z.phase === 'nearby') {
     return (
       <div className="hazard-banner" role="alert">
@@ -138,13 +182,13 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
             <div className="t">ZOMBIES NEARBY</div>
             <div className="s num">Surge in {Math.ceil(z.left)}s · {z.dur}s long</div>
           </div>
-          <button className="skip" onClick={skipZombie}>Not now</button>
+          {!demo && <button className="skip" onClick={skipZombie}>Not now</button>}
         </div>
         <Tape />
       </div>
     );
   }
-  if (z.phase === 'warning') return <Imminent z={z} />;
+  if (z.phase === 'warning') return <Imminent z={z} demo={demo} />;
   if (z.phase === 'result') {
     const won = z.lastEscaped;
     return (
@@ -152,7 +196,7 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
         <div className="row" style={{ gap: 12 }}>
           {won ? <><Zombie size={44} mood="sad" /><You size={40} feet className="hop" /></> : <><Zombie size={44} mood="love" className="bob" /><You size={40} /></>}
           <div className="grow">
-            <div className="ztitle">{won ? 'Escaped 😮‍💨' : 'Caught 💀'}</div>
+            <div className="ztitle">{won ? 'Escaped' : 'Caught'}</div>
             <div className="muted small">{won ? 'Ease back to your pace.' : 'Shake it off. Next one’s yours.'}</div>
           </div>
         </div>
@@ -181,13 +225,13 @@ function ZombieCard({ z, speed, u }: { z: ZombieView; speed: number; u: Units })
         <span className="muted">Hold <b className="num" style={{ color: 'var(--text)' }}>{fmtPace(z.needSpeed, u)}</b>{paceLabel(u)} to escape</span>
         <span className={`num ${onPace ? 'good' : 'bad'}`} style={{ fontWeight: 900 }}>{onPace ? 'On pace' : 'Faster'}</span>
       </div>
-      <button className="link tiny" style={{ marginTop: 6, color: 'var(--dim)' }} onClick={skipZombie}>Skip this one</button>
+      {!demo && <button className="link tiny" style={{ marginTop: 6, color: 'var(--dim)' }} onClick={skipZombie}>Skip this one</button>}
     </div>
   );
 }
 
 /** Full-screen "imminent" alert for the last 5 seconds before a surge. */
-function Imminent({ z }: { z: ZombieView }) {
+function Imminent({ z, demo }: { z: ZombieView; demo?: boolean }) {
   return (
     <div className="imminent" role="alertdialog" aria-label="Zombies imminent">
       <Tape className="top" />
@@ -195,10 +239,10 @@ function Imminent({ z }: { z: ZombieView }) {
         <HazardSign size={150} spin="fast" className="sign" />
         <div className="head">Zombies<br />imminent</div>
         <div className="imm-count num">{Math.max(1, Math.ceil(z.left))}</div>
-        <div className="sub">{z.dur}s surge · speed up on GO</div>
+        <div className="sub">{demo ? 'Hold SPRINT when they appear' : `${z.dur}s surge · speed up on GO`}</div>
         <div className="horde-row">{[0, 1, 2, 3].map((i) => <Zombie key={i} size={i % 2 ? 46 : 40} className="waddle" />)}</div>
       </div>
-      <button className="skip" onClick={skipZombie}>Not now</button>
+      {demo ? <span className="skip" /> : <button className="skip" onClick={skipZombie}>Not now</button>}
       <Tape />
     </div>
   );

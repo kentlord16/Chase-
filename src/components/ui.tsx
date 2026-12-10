@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RoutePoint, Series } from '../core/types';
 
 const P: Record<string, ReactNode> = {
@@ -26,6 +26,15 @@ const P: Record<string, ReactNode> = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
   gps: <><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /><path d="M12 1v3m0 16v3M1 12h3m16 0h3" /></>,
   trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4m-4 4h8m-6.5 0 .5-4h4l.5 4" /></>,
+  shield: <><path d="M12 3 5 6v6c0 4.2 2.9 7.4 7 9 4.1-1.6 7-4.8 7-9V6z" /><path d="m9 12 2.2 2.2L15.2 10" /></>,
+  hazard: <><path d="M12 3.5 21.5 20h-19z" /><path d="M12 10v4.5M12 17.2v.1" /></>,
+  skull: <><path d="M12 3a7.5 7.5 0 0 0-4.5 13.5V20h9v-3.5A7.5 7.5 0 0 0 12 3z" /><circle cx="9.2" cy="11.5" r="1.3" fill="currentColor" /><circle cx="14.8" cy="11.5" r="1.3" fill="currentColor" /><path d="M10.5 20v-2m3 2v-2" /></>,
+  target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r=".8" fill="currentColor" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2.5m0 15V22M2 12h2.5m15 0H22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></>,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  image: <><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5" /></>,
+  pencil: <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5zM14.5 6l3 3" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   flame: <path d="M12 21c-4 0-6.5-2.7-6.5-6.2 0-3.6 3-5.4 3.5-9.3 2.5 1.6 3.8 3.6 4 5.6 1-1 1.5-2.2 1.6-3.6 2.4 2 3.9 4.6 3.9 7.3 0 3.5-2.5 6.2-6.5 6.2z" />,
 };
 
@@ -169,4 +178,24 @@ export function Confirm({ title, body, yes, danger, onYes, onClose, art }: { tit
       <button className="btn block ghost" onClick={onClose}>Cancel</button>
     </Sheet>
   );
+}
+
+/** Counts a number up from 0 once, for summary stats. Respects reduced motion. */
+export function useCountUp(target: number, ms = 700): number {
+  const [v, setV] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? target : 0));
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
+    done.current = true;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setV(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
 }

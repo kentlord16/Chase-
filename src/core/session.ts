@@ -12,6 +12,8 @@ export interface SessionOpts {
   rivals: RivalSpec[];
   zombies: ZombieLevel;
   warmup: number; // seconds before zombies can show up
+  /** Playable demo: script the first surge (alert at `firstAt` s, `dur` s long). */
+  demo?: { firstAt: number; dur: number };
   weightKg: number;
   source: 'gps' | 'sim';
   seed?: number;
@@ -42,7 +44,8 @@ export interface Snapshot {
   route: RoutePoint[];
   rivals: RivalView[];
   zombie: ZombieView | null;
-  zombieTally: { escaped: number; caught: number };
+  /** `streak` = escapes in a row right now (skips don't break it). */
+  zombieTally: { escaped: number; caught: number; streak: number };
 }
 
 const MAX_ACC = 40; // ignore fixes worse than this (m)
@@ -77,7 +80,7 @@ export class RunSession {
     this.startedAt = now;
     this.lastT = now;
     this.rivals = opts.rivals.length ? new RivalTracker(opts.rivals) : null;
-    this.zombies = opts.zombies !== 'off' ? new ZombieDirector(opts.zombies, opts.warmup, opts.seed) : null;
+    this.zombies = opts.zombies !== 'off' ? new ZombieDirector(opts.zombies, opts.warmup, opts.seed, opts.demo) : null;
   }
 
   get movingSec() { return this.movingMs / 1000; }
@@ -282,7 +285,7 @@ export class RunSession {
       splits: this.splits, route: this.route,
       rivals: this.rivals?.views ?? [],
       zombie: this.zombies?.view() ?? null,
-      zombieTally: { escaped: enc.filter((e) => e.escaped).length, caught: enc.filter((e) => !e.escaped && !e.skipped).length },
+      zombieTally: { escaped: enc.filter((e) => e.escaped).length, caught: enc.filter((e) => !e.escaped && !e.skipped).length, streak: escapeStreak(enc) },
     };
   }
 
@@ -319,4 +322,15 @@ export class RunSession {
       source: this.opts.source,
     };
   }
+}
+
+/** Escapes in a row at the end of a list of encounters (skipped ones are ignored). */
+export function escapeStreak(enc: { escaped: boolean; skipped?: boolean }[]): number {
+  let n = 0;
+  for (let i = enc.length - 1; i >= 0; i--) {
+    if (enc[i].skipped) continue;
+    if (!enc[i].escaped) break;
+    n++;
+  }
+  return n;
 }

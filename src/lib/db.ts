@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { Challenge } from '../core/codec';
 import type { Run } from '../core/types';
+import { useSettings } from './settings';
 
 /** Tiny IndexedDB wrapper + in-memory cache that React can subscribe to. */
 export interface ChallengeAttempt { runId: string; sec: number; beat: boolean; margin: number; at: number }
@@ -62,8 +63,14 @@ export async function loadData() {
   }
 }
 export const getData = () => data;
+/**
+ * Runs made by the simulated runner only show while Demo mode is on, so they never
+ * pollute real totals, bests, streaks or stickers.
+ */
 export function useData(): Data {
-  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, getData);
+  const d = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, getData);
+  const demo = useSettings().simulate;
+  return useMemo(() => (demo ? d : { ...d, runs: d.runs.filter((r) => r.source !== 'sim') }), [d, demo]);
 }
 
 export async function saveRun(run: Run) {

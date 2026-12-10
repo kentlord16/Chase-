@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Face } from './components/Mascots';
 import { Icon } from './components/ui';
 import type { Run } from './core/types';
 import { getChoice } from './lib/chase';
 import { getData, saveChallenge, saveRun, useData } from './lib/db';
 import { useLive } from './lib/runner';
 import { useSettings } from './lib/settings';
+import { useFlash } from './lib/toast';
 import { Activity } from './screens/Activity';
 import { ChallengeOpen } from './screens/ChallengeOpen';
 import { ChaseTab } from './screens/ChaseTab';
@@ -33,6 +35,7 @@ export function App() {
   const settings = useSettings();
   const live = useLive();
   const { ready } = useData();
+  const fl = useFlash();
   const [tab, setTab] = useState<Tab>('run');
   const [view, setView] = useState<View>(() => {
     const code = challengeFromHash();
@@ -82,11 +85,12 @@ export function App() {
   return (
     <div className="app">
       {ready ? body : null}
+      {fl && <div key={fl.at} className="flash" role="status">{fl.face && <Face face={fl.face} size={26} />}{fl.text}</div>}
       {view.name === 'tabs' && (
         <nav className="tabs">
           <div className="tabs-in">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={tab === t.id}>
+              <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
                 <Icon name={t.icon} size={23} />{t.label}
               </button>
             ))}
